@@ -1,4 +1,6 @@
 import { FONT_OPTIONS } from "../utils/constants";
+import { BulletMark } from "../utils/bullets";
+import { BULLET_STYLES } from "../utils/bulletStyles";
 
 function Slider({ label, value, min, max, step = 1, onChange, unit = "" }) {
   return (
@@ -50,7 +52,10 @@ export default function FormatPanel({ format, setFormat }) {
     bodyFontSize: 11,
     lineHeight: 1.6,
     pagePadding: 40,
+    bulletStyle: "auto",
   });
+
+  const bullet = format.bulletStyle || "auto";
 
   return (
     <div className="fmt-panel">
@@ -136,6 +141,31 @@ export default function FormatPanel({ format, setFormat }) {
             value={format.headingUppercase}
             onChange={(v) => upd("headingUppercase", v)}
           />
+        </div>
+      </div>
+
+      {/* BULLETS: the mark before each line of work experience */}
+      <div className="fmt-section">
+        <div className="fmt-section__label">Bullets</div>
+        <div className="fmt-bullets" role="radiogroup" aria-label="Bullet style">
+          {BULLET_STYLES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              role="radio"
+              aria-checked={bullet === b.id}
+              className={`fmt-bullet-btn ${bullet === b.id ? "fmt-bullet-btn--active" : ""}`}
+              onClick={() => upd("bulletStyle", b.id)}
+              title={b.id === "auto" ? "The bullet this template was designed with" : b.label}
+            >
+              <span className="fmt-bullet-btn__mark">
+                {b.id === "auto"
+                  ? <span className="fmt-bullet-btn__auto">Aa</span>
+                  : <BulletMark style={b.id} color="currentColor" fontSize={14} boxHeight={16} />}
+              </span>
+              <span className="fmt-bullet-btn__label">{b.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 

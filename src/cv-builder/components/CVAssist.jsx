@@ -7,7 +7,7 @@
 // recognition, so it costs nothing and is simply hidden where unsupported.
 import { useEffect, useRef, useState } from "react";
 import { cvApi } from "../utils/cvAccess";
-import { compactCV, applyAssistPatch, extractDocumentText, labelFor } from "../utils/cvAssist";
+import { compactCV, applyAssistPatch, extractDocumentText, importToPatch, labelFor } from "../utils/cvAssist";
 import { compressImage, readFileAsDataURL } from "../utils/imageCompress";
 import { templateUsesPhoto } from "../utils/templateMeta";
 import { track } from "../../utils/analytics";
@@ -120,6 +120,34 @@ export default function CVAssist({ cv, setCV, template, user, onRequireAuth }) {
     setBusy("");
   };
 
+  // ── FILL FROM AN UPLOADED CV ──
+  // The file is already read in the browser with no AI. The server only sorts
+  // the text into fields (/api/cv/import), and empty fields never wipe what
+  // the person has typed.
+  const runImport = async ({ docText, instruction }) => {
+    setBusy("Filling in your CV…");
+    setResult(null);
+    try {
+      const { data } = await cvApi("import", user, { documentText: docText, instruction });
+      if (!data.success) {
+        fail(data.error || "We couldn't fill in your CV from that file. Please try again.");
+      } else {
+        const { next, changed } = applyAssistPatch(cvRef.current, importToPatch(data.fields));
+        const note = data.note || (changed.length
+          ? "Filled in from your file. Check each section before you download."
+          : "We couldn't find details to add from that file.");
+        if (changed.length) commit(next, changed, note);
+        else setResult({ note, tone: "info" });
+        setPrevious({ instruction: "Fill in my CV from the uploaded document.", note });
+        setText("");
+        track("cv_assist_import", { changed: changed.length });
+      }
+    } catch {
+      fail("Couldn't reach the server. Check your connection and try again.");
+    }
+    setBusy("");
+  };
+
   const submit = (e) => {
     e?.preventDefault();
     stopListening();
@@ -175,7 +203,7 @@ export default function CVAssist({ cv, setCV, template, user, onRequireAuth }) {
       return;
     }
     // Whatever is typed in the box goes along as extra instructions.
-    await run({ instruction: text.trim(), docText });
+    await runImport({ instruction: text.trim(), docText });
   };
 
   // Undo only while the CV is still exactly what this edit produced.

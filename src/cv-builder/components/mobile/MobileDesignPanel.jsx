@@ -169,7 +169,7 @@ export default function MobileDesignPanel({
 
       {segment === "order" && (
         <div className="mapp-card">
-          <SectionOrderPanel sectionOrder={sectionOrder} setSectionOrder={setSectionOrder} template={template} />
+          <SectionOrderPanel sectionOrder={sectionOrder} setSectionOrder={setSectionOrder} template={template} cv={cv} />
         </div>
       )}
 

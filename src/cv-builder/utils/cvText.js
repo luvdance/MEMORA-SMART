@@ -1,5 +1,7 @@
 // ── CV TEXT HELPERS ──
 // Shared by the in-builder ATS tools and the AI-optimized CV import.
+// Also imported by the server (lib/memotify), so imports need ".js".
+import { extraSectionsText } from "./extraSections.js";
 
 // ── CV → PLAIN TEXT ──
 // What the ATS scorer and the optimizer read. Mirrors the CV's sections in a
@@ -49,6 +51,10 @@ export function cvToText(cv) {
 
   if (cv.languages) { section("Languages"); add(cv.languages); }
   if (cv.hobbies) { section("Interests"); add(cv.hobbies); }
+
+  // Licenses and the person's own sections.
+  const extra = extraSectionsText(cv);
+  if (extra) lines.push("", extra);
 
   return lines.join("\n").trim();
 }

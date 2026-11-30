@@ -6,6 +6,9 @@
     },
     "api/memotify.js": {
       "maxDuration": 120
+    },
+    "api/cv.js": {
+      "maxDuration": 120
     }
   },
   "crons": [

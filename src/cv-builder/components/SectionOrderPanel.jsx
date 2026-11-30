@@ -8,6 +8,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { sidebarSectionsFor } from "../utils/templateMeta";
 import { useReorderSensors } from "../utils/reorderSensors";
+import { isCustomKey } from "../utils/constants";
+import { sectionLabel } from "../utils/extraSections";
 
 const SECTION_LABELS = {
   summary: "Professional Summary",
@@ -39,6 +41,7 @@ const SECTION_ICONS = {
   publications: "fas fa-book-open",
   biodata: "fas fa-id-card",
   hobbies: "fas fa-heart",
+  licenses: "fas fa-id-badge",
 };
 
 function SortableItem({ id, label, inSidebar, isFirst, isLast, onMove }) {
@@ -61,7 +64,7 @@ function SortableItem({ id, label, inSidebar, isFirst, isLast, onMove }) {
       >
         <i className="fas fa-grip-vertical"></i>
       </div>
-      <i className={`${SECTION_ICONS[id]} section-order__icon`}></i>
+      <i className={`${isCustomKey(id) ? "fas fa-heading" : SECTION_ICONS[id]} section-order__icon`}></i>
       <span className="section-order__label">
         {label}
         {inSidebar && <span className="section-order__col">Sidebar</span>}
@@ -90,7 +93,8 @@ function SortableItem({ id, label, inSidebar, isFirst, isLast, onMove }) {
   );
 }
 
-export default function SectionOrderPanel({ sectionOrder, setSectionOrder, template }) {
+// `cv` names the person's own sections (custom:<id>).
+export default function SectionOrderPanel({ sectionOrder, setSectionOrder, template, cv }) {
   const sensors = useReorderSensors();
   const sidebar = sidebarSectionsFor(template);
 
@@ -132,7 +136,7 @@ export default function SectionOrderPanel({ sectionOrder, setSectionOrder, templ
             <SortableItem
               key={id}
               id={id}
-              label={SECTION_LABELS[id] || id}
+              label={sectionLabel(id, cv, SECTION_LABELS)}
               inSidebar={sidebar.includes(id)}
               isFirst={i === 0}
               isLast={i === sectionOrder.length - 1}

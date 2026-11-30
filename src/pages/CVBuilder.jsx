@@ -27,6 +27,7 @@ import { printCV, printNeedsPdf, isAppleMobile } from "../cv-builder/utils/print
 import { downloadCVPdf, buildCvPdfBlob } from "../cv-builder/utils/pdfEngine";
 import PaymentRequery from "../components/PaymentRequery";
 import CVShareSheet from "../cv-builder/components/CVShareSheet";
+import { customIds } from "../cv-builder/utils/extraSections";
 import { track } from "../utils/analytics";
 import { TEMPLATE_INFO } from "../cv-builder/utils/sampleCV";
 import cvLogo from "../assets/cv logo.png";
@@ -68,6 +69,17 @@ export default function CVBuilder({ adminMode = false }) {
   const [tab, setTab] = useState("form");
   const [cvId, setCvId] = useState(urlCvId || null);
   const [isOwner, setIsOwner] = useState(true);
+
+  // Keep the section order in step with the person's own sections: a new one
+  // joins the end of the order, a deleted one leaves it.
+  const customIdKey = customIds(cv).join(",");
+  useEffect(() => {
+    const ids = customIdKey ? customIdKey.split(",") : [];
+    setSectionOrder((order) => {
+      const next = normalizeSectionOrder(order, ids);
+      return next.length === order.length && next.every((k, i) => k === order[i]) ? order : next;
+    });
+  }, [customIdKey]);
 
   //format button
   const [showFormat, setShowFormat] = useState(false);
@@ -1097,6 +1109,7 @@ const triggerPrint = async () => {
           sectionOrder={sectionOrder}
           setSectionOrder={setSectionOrder}
           template={template}
+          cv={cv}
         />
       </div>
     </div>

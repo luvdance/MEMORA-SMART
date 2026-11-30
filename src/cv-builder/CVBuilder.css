@@ -1284,6 +1284,15 @@
   font-weight: 700;
 }
 
+/* Bullet picker: each option shows the real mark. */
+.fmt-bullets { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.fmt-bullet-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #334155; cursor: pointer; font-family: inherit; }
+.fmt-bullet-btn:hover, .fmt-bullet-btn:focus-visible { border-color: #c4b5fd; }
+.fmt-bullet-btn--active { border-color: #9D00FF; background: rgba(157, 0, 255, 0.06); color: #7c00cc; }
+.fmt-bullet-btn__mark { display: flex; align-items: center; justify-content: center; height: 18px; }
+.fmt-bullet-btn__auto { font-size: 0.8rem; font-weight: 700; }
+.fmt-bullet-btn__label { font-size: 0.7rem; font-weight: 600; line-height: 1.1; }
+
 .fmt-field {
   margin-bottom: 12px;
 }

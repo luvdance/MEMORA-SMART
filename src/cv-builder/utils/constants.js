@@ -59,6 +59,8 @@ export const defaultFormat = {
   headingBold: true,
   headingItalic: false,
   headingUppercase: true,
+  // "auto" keeps each template's own bullet; see utils/bullets.jsx.
+  bulletStyle: "auto",
 };
 
 // "objective" (career objective) was merged into the professional summary.
@@ -73,15 +75,37 @@ export const DEFAULT_SECTION_ORDER = [
   "skills",
   "languages",
   "certifications",
+  "licenses",
   "hobbies",
   "references",
 ];
 
-// Saved/drafted section orders: drop retired sections and add any new ones.
-export function normalizeSectionOrder(order) {
+// Sections the person names themselves are keyed "custom:<id>" in the order.
+export const CUSTOM_PREFIX = "custom:";
+export const isCustomKey = (k) => typeof k === "string" && k.startsWith(CUSTOM_PREFIX);
+
+/**
+ * Saved/drafted section orders: drop retired sections and add any new ones.
+ * A new built-in section goes straight after the one before it in the
+ * default order (Licenses lands after Certifications on old CVs), not last.
+ * `customIds`: the CV's own sections. When given, deleted ones are dropped and
+ * new ones are added at the end.
+ */
+export function normalizeSectionOrder(order, customIds = null) {
   const base = Array.isArray(order) && order.length ? order : DEFAULT_SECTION_ORDER;
-  const kept = base.filter((k) => k !== "objective" && DEFAULT_SECTION_ORDER.includes(k));
-  return [...kept, ...DEFAULT_SECTION_ORDER.filter((k) => !kept.includes(k))];
+  const wantCustom = customIds ? new Set(customIds.map((id) => CUSTOM_PREFIX + id)) : null;
+  const kept = [];
+  for (const k of base) {
+    if (k === "objective" || kept.includes(k)) continue;
+    if (DEFAULT_SECTION_ORDER.includes(k) || (isCustomKey(k) && (!wantCustom || wantCustom.has(k)))) kept.push(k);
+  }
+  DEFAULT_SECTION_ORDER.forEach((k, i) => {
+    if (kept.includes(k)) return;
+    const before = DEFAULT_SECTION_ORDER.slice(0, i).reverse().find((p) => kept.includes(p));
+    kept.splice(before ? kept.indexOf(before) + 1 : 0, 0, k);
+  });
+  if (wantCustom) wantCustom.forEach((k) => { if (!kept.includes(k)) kept.push(k); });
+  return kept;
 }
 
 // The career objective is no longer a separate section. A CV that only had
@@ -127,6 +151,10 @@ export const emptyCV = {
   volunteer: [{ organization: "", role: "", start: "", end: "", description: "" }],
   references: [{ name: "", title: "", company: "", email: "", phone: "" }],
   publications: [{ title: "", journal: "", date: "", url: "", description: "" }],
+  // Professional licences (e.g. COREN, ICAN, a driver's licence).
+  licenses: [],
+  // Sections the person adds and names: [{ id, title, items: [{ title, subtitle, date, description }] }]
+  customSections: [],
   hobbies: "",
   sectionOrder: DEFAULT_SECTION_ORDER,
 };

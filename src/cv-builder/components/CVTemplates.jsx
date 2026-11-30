@@ -1,5 +1,9 @@
 // Date helper
 import { SIDEBAR_SECTIONS } from "../utils/templateMeta";
+import { isCustomKey } from "../utils/constants";
+import { achievementsView } from "../utils/extraSections";
+import { BulletMark } from "../utils/bullets";
+import { useBulletStyle } from "../utils/bulletStyles";
 import { ensureCvFonts } from "../utils/cvFonts";
 
 // Wherever a CV renders, its fonts are the shipped files the PDF uses too.
@@ -127,7 +131,9 @@ function ContactItem({ icon, text, color, fontSize }) {
 
 
 // ── BULLET LIST HELPER ──
-function BulletList({ text, fontSize, lineHeight, color }) {
+function BulletList({ text, fontSize, lineHeight, color, accent }) {
+  // The bullet the person chose in Format ("auto" keeps the disc).
+  const bullet = useBulletStyle();
   if (!text) return null;
 
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
@@ -135,6 +141,21 @@ function BulletList({ text, fontSize, lineHeight, color }) {
 
   // If most lines look like bullets, render as a real list
   if (bulletLines.length >= Math.max(1, lines.length - 1)) {
+    if (bullet.style !== "auto") {
+      const markColor = bullet.accent || accent || color;
+      return (
+        <div style={{ margin: "4px 0 0" }}>
+          {lines.map((line, i) => (
+            <div key={i} className="cv-bullet" style={{ display: "flex", gap: 6, marginBottom: 3 }}>
+              <BulletMark style={bullet.style} color={markColor} fontSize={fontSize} boxHeight={fontSize * lineHeight} />
+              <span style={{ fontSize, lineHeight, color, opacity: 0.88, textAlign: "justify" }}>
+                {line.replace(/^[-*•]\s*/, "")}
+              </span>
+            </div>
+          ))}
+        </div>
+      );
+    }
     return (
     <ul style={{
       margin: "4px 0 0",
@@ -308,6 +329,9 @@ function renderMainSection(key, cv, accent, format, theme) {
   const lh = format.lineHeight;
   const tc = theme?.text || "#222";
 
+  // Licenses and custom sections draw as this template's Achievements.
+  const ACH = achievementsView(key, cv);
+  if (ACH.extra) key = "achievements";
   switch (key) {
 
     case "biodata": {
@@ -428,9 +452,9 @@ case "experience":
       ) : null;
 
     case "achievements":
-      return cv.achievements?.[0]?.title ? (
-        <Section key={key} title="Achievements & Awards" accent={accent} format={format}>
-          {cv.achievements.map((a, i) => (
+      return ACH.items?.[0]?.title ? (
+        <Section key={ACH.key} title={ACH.title || "Achievements & Awards"} accent={accent} format={format}>
+          {ACH.items.map((a, i) => (
             <div key={i} className="cv-item" style={{ marginBottom: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -574,6 +598,9 @@ function renderMinimalSection(key, cv, accent, format, theme) {
   const lh = format.lineHeight;
   const tc = theme?.text || "#222";
 
+  // Licenses and custom sections draw as this template's Achievements.
+  const ACH = achievementsView(key, cv);
+  if (ACH.extra) key = "achievements";
   switch (key) {
 
     case "biodata": {
@@ -653,9 +680,9 @@ function renderMinimalSection(key, cv, accent, format, theme) {
       ) : null;
 
     case "achievements":
-      return cv.achievements?.[0]?.title ? (
-        <MinimalSection key={key} title="Achievements" format={format} theme={theme}>
-          {cv.achievements.map((a, i) => (
+      return ACH.items?.[0]?.title ? (
+        <MinimalSection key={ACH.key} title={ACH.title || "Achievements"} format={format} theme={theme}>
+          {ACH.items.map((a, i) => (
             <div key={i} className="cv-item" style={{ marginBottom: 6, paddingLeft: 10, borderLeft: `2px solid ${accent}` }}>
               <b style={{ fontSize: s, color: tc }}>{a.title}</b>
               {a.date && <span style={{ fontSize: s - 1, color: tc, opacity: 0.55, marginLeft: 8 }}>{a.date}</span>}
@@ -827,7 +854,7 @@ export function ClassicPro({ cv, accent, format, sectionOrder, theme }) {
   ];
   const rightSections = SIDEBAR_SECTIONS[0];
 
-  const orderedLeft = sectionOrder.filter(s => leftSections.includes(s));
+  const orderedLeft = sectionOrder.filter(s => leftSections.includes(s) || s === "licenses" || isCustomKey(s));
   const orderedRight = sectionOrder.filter(s => rightSections.includes(s));
 
   return (
@@ -1497,6 +1524,7 @@ export function TraditionalProfile({ cv, accent, format, sectionOrder, theme }) 
 // ── TEMPLATE 8: EDITORIAL MODERN ──
 // ══════════════════════════════════════════════
 function FineBullets({ text, fontSize, lineHeight, color, accent }) {
+  const bullet = useBulletStyle();
   if (!text) return null;
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
   const bulletLines = lines.filter(l => /^[-*•]\s*/.test(l));
@@ -1508,9 +1536,13 @@ function FineBullets({ text, fontSize, lineHeight, color, accent }) {
         const cleaned = line.replace(/^[-*•]\s*/, "");
         return (
           <div key={i} style={{ display: "flex", gap: 8, marginBottom: 4 }}>
+            {bullet.style !== "auto" ? (
+              <BulletMark style={bullet.style} color={bullet.accent || accent} fontSize={fontSize} boxHeight={fontSize * lineHeight} />
+            ) : (
             <span style={{ color: accent, fontSize: fontSize - 1, lineHeight: lineHeight, flexShrink: 0, fontWeight: 700 }}>
               ▸
             </span>
+            )}
             <span style={{ fontSize, lineHeight, color, opacity: 0.85, textAlign: "justify" }}>{cleaned}</span>
           </div>
         );
@@ -1561,6 +1593,9 @@ export function EditorialModern({ cv, accent, format, sectionOrder, theme }) {
   const sideSections = sectionOrder.filter(k => sideKeys.includes(k));
 
   const renderEditorial = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata": {
         const has = cv.dateOfBirth || cv.gender || cv.maritalStatus || cv.nationality || cv.stateOfOrigin || cv.lga || cv.placeOfBirth || cv.religion || cv.nin;
@@ -1628,9 +1663,9 @@ export function EditorialModern({ cv, accent, format, sectionOrder, theme }) {
           </EditorialSection>
         ) : null;
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <EditorialSection key={key} title="Achievements" accent={accent} format={format} theme={theme}>
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <EditorialSection key={ACH.key} title={ACH.title || "Achievements"} accent={accent} format={format} theme={theme}>
+            {ACH.items.map((a, i) => (
               <div key={i} className="cv-item" style={{ marginBottom: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -1900,6 +1935,8 @@ export function ModernTimeline({ cv, accent, format, sectionOrder, theme }) {
         {/* MAIN */}
         <div style={{ flex: 2.2 }}>
           {mainSections.map(key => {
+            const ACH = achievementsView(key, cv);
+            if (ACH.extra) key = "achievements";
             if (key === "biodata" && bioRows(cv).length) return (
               <TimelineSection key={key} title="Personal Details" accent={accent} format={format} theme={theme} keepTogether>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 16px" }}>
@@ -1956,9 +1993,9 @@ export function ModernTimeline({ cv, accent, format, sectionOrder, theme }) {
                 ))}
               </TimelineSection>
             );
-            if (key === "achievements" && cv.achievements?.[0]?.title) return (
-              <TimelineSection key={key} title="Achievements" accent={accent} format={format} theme={theme}>
-                {cv.achievements.map((a, i) => (
+            if (key === "achievements" && ACH.items?.[0]?.title) return (
+              <TimelineSection key={ACH.key} title={ACH.title || "Achievements"} accent={accent} format={format} theme={theme}>
+                {ACH.items.map((a, i) => (
                   <div key={i} className="cv-item" style={{ marginBottom: 8 }}>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -2073,6 +2110,9 @@ export function CompactPro({ cv, accent, format, sectionOrder, theme }) {
   const sideSections = sectionOrder.filter(k => sideKeys.includes(k));
 
   const renderMain = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata": {
         const has = cv.dateOfBirth || cv.gender || cv.maritalStatus || cv.nationality || cv.stateOfOrigin || cv.lga || cv.placeOfBirth || cv.religion || cv.nin;
@@ -2134,10 +2174,10 @@ export function CompactPro({ cv, accent, format, sectionOrder, theme }) {
           </div>
         ) : null;
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={{ marginBottom: 10 }}>
-            <CompactLabel accent={accent}>Achievements</CompactLabel>
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={{ marginBottom: 10 }}>
+            <CompactLabel accent={accent}>{ACH.title || "Achievements"}</CompactLabel>
+            {ACH.items.map((a, i) => (
               <div key={i} style={{ marginBottom: 4, fontSize: s - 0.5 }}>
                 <b style={{ color: tc }}>{a.title}</b>
                 {a.date && <span style={{ color: accent, fontWeight: 700 }}> · {a.date}</span>}
@@ -2316,6 +2356,9 @@ export function BoldStatement({ cv, accent, format, sectionOrder, theme }) {
   const nextNum = () => String(++n).padStart(2, "0");
 
   const renderSection = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata": {
         const has = cv.dateOfBirth || cv.gender || cv.maritalStatus || cv.nationality || cv.stateOfOrigin || cv.lga || cv.placeOfBirth || cv.religion || cv.nin;
@@ -2413,9 +2456,9 @@ export function BoldStatement({ cv, accent, format, sectionOrder, theme }) {
         );
       }
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <BoldSection key={key} num={nextNum()} title="Achievements" accent={accent} format={format} theme={theme}>
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <BoldSection key={ACH.key} num={nextNum()} title={ACH.title || "Achievements"} accent={accent} format={format} theme={theme}>
+            {ACH.items.map((a, i) => (
               <div key={i} style={{ marginBottom: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -2525,6 +2568,9 @@ export function Horizon({ cv, accent, format, sectionOrder, theme }) {
   const p = format.pagePadding;
 
   const renderSection = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata": {
         const has = cv.dateOfBirth || cv.gender || cv.maritalStatus ||
@@ -2655,10 +2701,10 @@ export function Horizon({ cv, accent, format, sectionOrder, theme }) {
         );
       }
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={{ marginBottom: 16 }}>
-            <HorizonLabel title="Achievements" accent={accent} format={format} />
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={{ marginBottom: 16 }}>
+            <HorizonLabel title={ACH.title || "Achievements"} accent={accent} format={format} />
+            {ACH.items.map((a, i) => (
               <div key={i} style={{ marginBottom: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -2917,6 +2963,9 @@ export function Refined({ cv, accent, format, sectionOrder, theme }) {
   const restOfName = nameParts.slice(1).join(" ");
 
   const renderSection = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata": {
         const has = cv.dateOfBirth || cv.gender || cv.maritalStatus ||
@@ -3073,11 +3122,11 @@ export function Refined({ cv, accent, format, sectionOrder, theme }) {
         );
       }
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={{ marginBottom: 18 }}>
-            <RefinedLabel title="Achievements" accent={accent} format={format} />
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={{ marginBottom: 18 }}>
+            <RefinedLabel title={ACH.title || "Achievements"} accent={accent} format={format} />
             <div style={{ paddingLeft: 16 }}>
-              {cv.achievements.map((a, i) => (
+              {ACH.items.map((a, i) => (
                 <div key={i} style={{ marginBottom: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -3311,6 +3360,9 @@ export function SignatureEdge({ cv, accent, format, sectionOrder, theme }) {
   const sideSections = sectionOrder.filter(k => SIDE_KEYS.includes(k));
 
   const renderMain = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata":
         return bioRows(cv).length ? (
@@ -3360,10 +3412,10 @@ export function SignatureEdge({ cv, accent, format, sectionOrder, theme }) {
           </div>
         ) : null;
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={{ marginBottom: 13 }}>
-            <EdgeLabel title="Achievements" accent={accent} format={format} />
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={{ marginBottom: 13 }}>
+            <EdgeLabel title={ACH.title || "Achievements"} accent={accent} format={format} />
+            {ACH.items.map((a, i) => (
               <div key={i} style={{ marginBottom: 6 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <b style={{ fontSize: s, color: tc }}>{a.title}</b>
@@ -3688,6 +3740,9 @@ export function DarkGeo({ cv, accent, format, sectionOrder, theme }) {
   const sideSections = sectionOrder.filter(k => sideKeys.includes(k));
 
   const renderMain = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "biodata": {
         const has = cv.dateOfBirth || cv.gender || cv.maritalStatus || cv.nationality || cv.stateOfOrigin || cv.lga || cv.placeOfBirth || cv.religion || cv.nin;
@@ -3737,10 +3792,10 @@ export function DarkGeo({ cv, accent, format, sectionOrder, theme }) {
           </div>
         ) : null;
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={{ marginBottom: 18 }}>
-            <GeoLabel title="Achievements" accent={accent} format={format} />
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={{ marginBottom: 18 }}>
+            <GeoLabel title={ACH.title || "Achievements"} accent={accent} format={format} />
+            {ACH.items.map((a, i) => (
               <div key={i} style={{ marginBottom: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <b style={{ color: tc }}>{a.title}</b>
@@ -4077,6 +4132,9 @@ export function Summit({ cv, accent, format, sectionOrder, theme }) {
   const block = { marginBottom: 16 };
 
   const renderMain = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "summary":
         return cv.summary ? (
@@ -4160,10 +4218,10 @@ export function Summit({ cv, accent, format, sectionOrder, theme }) {
           </div>
         ) : null;
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={block}>
-            {label("Achievements", "trophy")}
-            {cv.achievements.map((a, i) => (
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={block}>
+            {label(ACH.title || "Achievements", "trophy")}
+            {ACH.items.map((a, i) => (
               <div key={i} className="cv-item" style={{ marginBottom: 7, paddingLeft: 33 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <b style={{ fontSize: s, color: ink }}>{a.title}</b>
@@ -4519,6 +4577,9 @@ export function Vantage({ cv, accent, format, sectionOrder, theme }) {
   const small = { fontSize: s - 1, color: muted, textAlign: "left" };
 
   const renderMain = (key) => {
+    // Licenses and custom sections draw as this template's Achievements.
+    const ACH = achievementsView(key, cv);
+    if (ACH.extra) key = "achievements";
     switch (key) {
       case "summary":
         return cv.summary && !introSummary ? (
@@ -4588,10 +4649,10 @@ export function Vantage({ cv, accent, format, sectionOrder, theme }) {
           </div>
         ) : null;
       case "achievements":
-        return cv.achievements?.[0]?.title ? (
-          <div key={key} style={block}>
-            {label("Achievements")}
-            {cv.achievements.map((a, i) => iconRow("chevron-circle-right", i, (
+        return ACH.items?.[0]?.title ? (
+          <div key={ACH.key} style={block}>
+            {label(ACH.title || "Achievements")}
+            {ACH.items.map((a, i) => iconRow("chevron-circle-right", i, (
               <>
                 <div style={{ fontSize: s, fontWeight: 600, color: ink, textAlign: "left" }}>{a.title}</div>
                 {a.date && <div style={small}>{a.date}</div>}

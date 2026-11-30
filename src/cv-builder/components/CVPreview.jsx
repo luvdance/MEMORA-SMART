@@ -6,6 +6,7 @@ import {
 } from "./CVTemplates";
 import FormatPanel from "./FormatPanel";
 import SectionOrderPanel from "./SectionOrderPanel";
+import { BulletProvider } from "../utils/bullets";
 
 const templates = [ClassicPro, ModernEdge, ExecutivePlus, MinimalClean, CreativeSide, CorporateBold, TraditionalProfile, EditorialModern, ModernTimeline, CompactPro, BoldStatement, Horizon, Refined, SignatureEdge, DarkGeo, Summit, Vantage,];
 
@@ -101,6 +102,7 @@ const handleOrderToggle = () => {
               sectionOrder={sectionOrder}
               setSectionOrder={setSectionOrder}
               template={template}
+              cv={cv}
             />
           )}
         </div>
@@ -122,13 +124,15 @@ const handleOrderToggle = () => {
               marginBottom: isScaled ? `${-pageHeight * (1 - scale)}px` : undefined,
             }}
           >
-            <TemplateComponent
-              cv={cv}
-              accent={accent}
-              format={format}
-              sectionOrder={sectionOrder}
-              theme={theme}
-            />
+            <BulletProvider style={format.bulletStyle} accent={accent}>
+              <TemplateComponent
+                cv={cv}
+                accent={accent}
+                format={format}
+                sectionOrder={sectionOrder}
+                theme={theme}
+              />
+            </BulletProvider>
           </div>
         </div>
       </div>

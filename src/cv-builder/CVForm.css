@@ -34,6 +34,7 @@
 .cv-form-panel .cvf-tone--pink   { background: #fde9f3; color: #be185d; }
 .cv-form-panel .cvf-tone--orange { background: #ffeedd; color: #ea580c; }
 .cv-form-panel .cvf-tone--teal   { background: #e3f6f3; color: #0f766e; }
+.cv-form-panel .cvf-tone--slate  { background: #eef0f4; color: #334155; }
 
 /* ── HEADER: STRENGTH ── */
 .cvf-header {
@@ -912,3 +913,17 @@
   .cvf-more i { animation: none; }
   .cvb .cv-form-panel, .cvb .cv-preview-panel { scroll-behavior: auto; }
 }
+
+/* Licenses and your own sections */
+.cvf-help { margin: -2px 0 12px; color: #64748b; font-size: 0.82rem; line-height: 1.45; }
+.cvf-custom { margin-bottom: 14px; padding: 12px; border: 1px dashed #d4d4e0; border-radius: 12px; background: #fbfaff; }
+.cvf-custom__head { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+.cvf-custom__delete { flex: none; margin-bottom: 4px; }
+.cvf-custom__new { display: flex; gap: 8px; align-items: stretch; margin-top: 4px; }
+.cvf-custom__new > :first-child { flex: 1; min-width: 0; }
+.cvf-custom__add { flex: none; white-space: nowrap; margin: 0; }
+.cvf-custom__add:disabled { opacity: 0.5; cursor: default; }
+.cvf-custom__picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cvf-custom__pick { padding: 6px 10px; border: 1px solid #e2e0ec; border-radius: 999px; background: #fff; color: #4b4566; font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.cvf-custom__pick:hover, .cvf-custom__pick:focus-visible { border-color: #9D00FF; color: #7c00cc; }
+@media (max-width: 480px) { .cvf-custom__new { flex-direction: column; } .cvf-custom__add { width: 100%; } }

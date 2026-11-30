@@ -4,6 +4,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "../../firebase";
 import { getAllCVs } from "../../cv-builder/utils/cvService";
 import { TEMPLATES, defaultFormat, resolveTheme, migrateCV, normalizeSectionOrder } from "../../cv-builder/utils/constants";
+import { BulletProvider } from "../../cv-builder/utils/bullets";
 import { isPremiumTemplate } from "../../cv-builder/utils/templateMeta";
 import {
   ClassicPro, ModernEdge, ExecutivePlus, MinimalClean, CreativeSide, CorporateBold, TraditionalProfile,
@@ -25,13 +26,15 @@ function CVQuickPreview({ cvDoc }) {
   return (
     <div className="admin-cvs__preview-scale">
       <div className="admin-cvs__preview-page" style={{ background: theme.bg }}>
-        <Template
-          cv={migrateCV(cvDoc.data) || {}}
-          accent={cvDoc.accent || "#2563eb"}
-          format={{ ...defaultFormat, ...(cvDoc.format || {}) }}
-          sectionOrder={normalizeSectionOrder(cvDoc.sectionOrder)}
-          theme={theme}
-        />
+        <BulletProvider style={cvDoc.format?.bulletStyle} accent={cvDoc.accent || "#2563eb"}>
+          <Template
+            cv={migrateCV(cvDoc.data) || {}}
+            accent={cvDoc.accent || "#2563eb"}
+            format={{ ...defaultFormat, ...(cvDoc.format || {}) }}
+            sectionOrder={normalizeSectionOrder(cvDoc.sectionOrder)}
+            theme={theme}
+          />
+        </BulletProvider>
       </div>
     </div>
   );

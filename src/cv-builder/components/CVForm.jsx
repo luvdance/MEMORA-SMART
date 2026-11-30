@@ -7,6 +7,10 @@ import { suggestField } from "../utils/callClaude";
 import { smartCase, liveTitleCase, liveCapitalizeSentences, liveCommaListTitleCase } from "../utils/textCasing";
 import { compressImage, readFileAsDataURL } from "../utils/imageCompress";
 import { templateUsesPhoto } from "../utils/templateMeta";
+import { LICENSE_SHAPE, CUSTOM_ITEM_SHAPE, newCustomSection } from "../utils/extraSections";
+
+// Headings people often need that the form has no step for.
+const CUSTOM_PICKS = ["Projects", "Professional Memberships", "Trainings & Workshops", "Conferences", "NYSC", "Leadership Roles"];
 
 // ── UI ELEMENTS ──
 function Label({ children, optional }) {
@@ -299,6 +303,54 @@ const delEdu = (i) => {
 
 const delArr = (arrName, i) => {
   setCV(p => ({ ...p, [arrName]: (p[arrName] || []).filter((_, idx) => idx !== i) }));
+};
+
+// ── LICENSES ──
+const addLicense = () => setCV(p => ({
+  ...p,
+  licenses: [...(Array.isArray(p.licenses) ? p.licenses : []), { ...LICENSE_SHAPE }],
+}));
+
+// Numbers and dates are typed exactly as given, without live casing.
+const updLicense = (i, field) => (e) => {
+  const val = field === "noExpiry" ? e.target.checked
+    : field === "number" ? e.target.value
+    : applyLive(field, e.target.value);
+  setCV(p => {
+    const list = [...(Array.isArray(p.licenses) ? p.licenses : [])];
+    list[i] = { ...list[i], [field]: val };
+    return { ...p, licenses: list };
+  });
+};
+
+// ── YOUR OWN SECTIONS (headings the form doesn't have) ──
+const [newHeading, setNewHeading] = useState("");
+const customList = Array.isArray(cv.customSections) ? cv.customSections : [];
+
+const addCustomSection = (title) => {
+  const heading = String(title || "").trim();
+  if (!heading) return;
+  setCV(p => ({ ...p, customSections: [...(p.customSections || []), newCustomSection(heading)] }));
+  setNewHeading("");
+};
+
+const changeCustom = (id, change) => setCV(p => ({
+  ...p,
+  customSections: (p.customSections || []).map(s => (s.id === id ? change(s) : s)),
+}));
+
+const deleteCustom = (id) => setCV(p => ({
+  ...p,
+  customSections: (p.customSections || []).filter(s => s.id !== id),
+}));
+
+const updCustomItem = (id, i, field) => (e) => {
+  const val = field === "date" ? e.target.value : applyLive(field, e.target.value);
+  changeCustom(id, s => {
+    const items = [...(s.items || [])];
+    items[i] = { ...items[i], [field]: val };
+    return { ...s, items };
+  });
 };
 
 // ── REORDER HANDLERS ──
@@ -810,6 +862,72 @@ const moveEdu = (i, dir) => {
           </div>
         </div>
 
+        {/* LICENSES */}
+        <div className="cv-form__field">
+          <div className="cvf-subhead"><i className="fas fa-id-badge"></i> Licenses <span className="cvf-optional">Optional</span></div>
+          <p className="cvf-help">Professional licenses and registrations, for example COREN, ICAN, a nursing license or a driver's license.</p>
+          {(Array.isArray(cv.licenses) ? cv.licenses : []).map((lic, i) => (
+            <div key={i} className="cv-form__card" style={{ marginBottom: 12 }}>
+              <div className="cv-form__card-header">
+                <EntryTitle n={i + 1} title={lic.name} subtitle={lic.issuer} fallback="New license" />
+                <button
+                  className="cv-form__card-btn cv-form__card-btn--delete"
+                  onClick={() => delArr("licenses", i)}
+                  type="button"
+                  aria-label="Remove this license"
+                ><i className="fas fa-trash"></i></button>
+              </div>
+              <div className="cv-form__field">
+                <Label>License name</Label>
+                <Input
+                  value={lic.name}
+                  onChange={updLicense(i, "name")}
+                  onBlur={blurArr("licenses", i, "name")}
+                  placeholder="e.g. Registered Engineer"
+                />
+              </div>
+              <div className="cv-form__field">
+                <Label>Issued by</Label>
+                <Input
+                  value={lic.issuer}
+                  onChange={updLicense(i, "issuer")}
+                  onBlur={blurArr("licenses", i, "issuer")}
+                  placeholder="e.g. COREN"
+                />
+              </div>
+              <div className="cv-form__field">
+                <Label optional>License number</Label>
+                <Input
+                  value={lic.number}
+                  onChange={updLicense(i, "number")}
+                  placeholder="e.g. R.12345"
+                />
+              </div>
+              <div className="cv-form__grid">
+                <div>
+                  <Label>Issued</Label>
+                  <Input value={lic.issueDate} onChange={updLicense(i, "issueDate")} placeholder="e.g. Mar 2022" />
+                </div>
+                <div>
+                  <Label>Expires</Label>
+                  <Input
+                    value={lic.noExpiry ? "No expiry" : lic.expiryDate}
+                    onChange={updLicense(i, "expiryDate")}
+                    placeholder="e.g. Mar 2027"
+                    disabled={lic.noExpiry}
+                  />
+                </div>
+              </div>
+              <Switch checked={lic.noExpiry} onChange={updLicense(i, "noExpiry")}>Doesn't expire</Switch>
+            </div>
+          ))}
+          <div className="cvf-add-row">
+            <button onClick={addLicense} className="cv-form__add-btn" type="button">
+              <i className="fas fa-plus"></i> Add license
+            </button>
+          </div>
+        </div>
+
       </div>
     );
 
@@ -1158,6 +1276,106 @@ const moveEdu = (i, dir) => {
           >
             <i className="fas fa-plus"></i> Add reference
           </button>
+        </div>
+
+        {/* YOUR OWN SECTIONS */}
+        <div className="cv-form__extras-group">
+          <div className="cv-form__extras-header">
+            <span className="cvf-extras__icon cvf-tone--slate"><i className="fas fa-heading"></i></span>
+            <span>Your own sections</span>
+            <span className="cvf-optional">Optional</span>
+          </div>
+          <p className="cvf-help">Add any heading this form doesn't have. It appears on your CV in the template's style, and you can move it under Section Order.</p>
+
+          {customList.map((sec) => (
+            <div key={sec.id} className="cvf-custom">
+              <div className="cvf-custom__head">
+                <div className="cv-form__field" style={{ flex: 1, marginBottom: 0 }}>
+                  <Label>Section heading</Label>
+                  <Input
+                    value={sec.title}
+                    onChange={(e) => {
+                      const title = liveTitleCase(e.target.value).slice(0, 60);
+                      changeCustom(sec.id, s => ({ ...s, title }));
+                    }}
+                    placeholder="e.g. Projects"
+                  />
+                </div>
+                <button
+                  className="cv-form__card-btn cv-form__card-btn--delete cvf-custom__delete"
+                  onClick={() => deleteCustom(sec.id)}
+                  type="button"
+                  aria-label={`Remove the ${sec.title || "untitled"} section`}
+                  title="Remove this section"
+                ><i className="fas fa-trash"></i></button>
+              </div>
+
+              {(sec.items || []).map((item, i) => (
+                <div key={i} className="cv-form__card">
+                  <div className="cv-form__card-header">
+                    <EntryTitle n={i + 1} title={item.title} subtitle={item.subtitle || item.date} fallback="New entry" />
+                    <button
+                      className="cv-form__card-btn cv-form__card-btn--delete"
+                      onClick={() => changeCustom(sec.id, s => ({ ...s, items: (s.items || []).filter((_, idx) => idx !== i) }))}
+                      type="button"
+                      aria-label="Remove this entry"
+                    ><i className="fas fa-trash"></i></button>
+                  </div>
+                  <div className="cv-form__field">
+                    <Label>Title</Label>
+                    <Input value={item.title} onChange={updCustomItem(sec.id, i, "title")} placeholder="e.g. Inventory app for a pharmacy" />
+                  </div>
+                  <div className="cv-form__grid">
+                    <div>
+                      <Label optional>Organisation or role</Label>
+                      <Input value={item.subtitle} onChange={updCustomItem(sec.id, i, "subtitle")} placeholder="e.g. Personal project" />
+                    </div>
+                    <div>
+                      <Label optional>Date</Label>
+                      <Input value={item.date} onChange={updCustomItem(sec.id, i, "date")} placeholder="e.g. 2024" />
+                    </div>
+                  </div>
+                  <div className="cv-form__field">
+                    <Label optional>Details</Label>
+                    <Textarea
+                      value={item.description}
+                      onChange={updCustomItem(sec.id, i, "description")}
+                      placeholder="What you did and the result, in one or two sentences."
+                      rows={2}
+                    />
+                  </div>
+                </div>
+              ))}
+              <button
+                className="cv-form__add-btn"
+                type="button"
+                onClick={() => changeCustom(sec.id, s => ({ ...s, items: [...(s.items || []), { ...CUSTOM_ITEM_SHAPE }] }))}
+              >
+                <i className="fas fa-plus"></i> Add entry to {sec.title || "this section"}
+              </button>
+            </div>
+          ))}
+
+          <form
+            className="cvf-custom__new"
+            onSubmit={(e) => { e.preventDefault(); addCustomSection(newHeading); }}
+          >
+            <Input
+              value={newHeading}
+              onChange={(e) => setNewHeading(liveTitleCase(e.target.value).slice(0, 60))}
+              placeholder="Type a heading, e.g. Projects"
+            />
+            <button className="cv-form__add-btn cvf-custom__add" type="submit" disabled={!newHeading.trim()}>
+              <i className="fas fa-plus"></i> Add section
+            </button>
+          </form>
+          <div className="cvf-custom__picks" aria-label="Common headings">
+            {CUSTOM_PICKS.filter(t => !customList.some(s => s.title.toLowerCase() === t.toLowerCase())).map(t => (
+              <button key={t} type="button" className="cvf-custom__pick" onClick={() => addCustomSection(t)}>
+                + {t}
+              </button>
+            ))}
+          </div>
         </div>
 
       </div>

@@ -3,6 +3,7 @@
 // This module shrinks the CV before it is sent and applies the reply safely:
 // unknown keys are dropped and list items are coerced to the builder's shapes.
 import { emptyCV } from "./constants";
+import { LICENSE_SHAPE } from "./extraSections";
 import { auth } from "../../firebase";
 
 const TEXT_FIELDS = [
@@ -20,6 +21,7 @@ const ITEM_SHAPES = {
   volunteer: emptyCV.volunteer[0],
   references: emptyCV.references[0],
   publications: emptyCV.publications[0],
+  licenses: LICENSE_SHAPE,
 };
 
 const LABELS = {
@@ -30,7 +32,7 @@ const LABELS = {
   stateOfOrigin: "State of origin", lga: "LGA", placeOfBirth: "Place of birth", religion: "Religion",
   nin: "NIN", experience: "Experience", education: "Education", certifications: "Certifications",
   achievements: "Achievements", volunteer: "Volunteer", references: "References",
-  publications: "Publications", photo: "Photo",
+  publications: "Publications", licenses: "Licenses", photo: "Photo",
 };
 
 export const labelFor = (key) => LABELS[key] || key;
@@ -108,7 +110,7 @@ export function applyAssistPatch(cv, set) {
       const list = applyList(key, Array.isArray(cv[key]) ? cv[key] : [], value);
       if (!list || JSON.stringify(list) === JSON.stringify(cv[key] || [])) continue;
       // Forms expect at least one row to type into (certifications start empty).
-      next[key] = list.length || key === "certifications" ? list : [{ ...ITEM_SHAPES[key] }];
+      next[key] = list.length || key === "certifications" || key === "licenses" ? list : [{ ...ITEM_SHAPES[key] }];
       changed.push(key);
     }
   }
@@ -116,7 +118,8 @@ export function applyAssistPatch(cv, set) {
 }
 
 // ── DOCUMENT TEXT ──
-// PDF and TXT are read in the browser and DOCX by mammoth on the server.
+// PDF, Word and text files are read in the browser with no AI, the same way
+// the ATS checker reads them (pdf.js, mammoth). Only pictures need a scan.
 // Scans (photos of a CV, image-only PDFs) go through the Claude Vision OCR in
 // /api/parse-cv. Pages are downscaled to JPEG first, which keeps uploads small
 // and costs fewer image tokens without hurting legibility.
@@ -175,7 +178,9 @@ async function readPdf(file, onProgress) {
   let text = "";
   for (let i = 1; i <= pdf.numPages; i++) {
     const content = await (await pdf.getPage(i)).getTextContent();
-    text += content.items.map((item) => item.str).join(" ") + "\n";
+    // Keep the PDF's own line ends: headings and bullets stay on their own
+    // lines, which makes sorting the text into sections far more reliable.
+    text += content.items.map((item) => item.str + (item.hasEOL ? "\n" : " ")).join("") + "\n";
   }
   if (text.replace(/\s/g, "").length >= MIN_PDF_TEXT) return text.trim();
 
@@ -200,12 +205,37 @@ async function readPdf(file, onProgress) {
   return parts.join("\n\n").trim();
 }
 
+async function readDocx(file) {
+  const mammoth = (await import("mammoth/mammoth.browser")).default;
+  const { value } = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+  return String(value || "").trim();
+}
+
+/**
+ * The builder fields from an import reply, as a patch for applyAssistPatch.
+ * Empty values are left out, so nothing the person already typed is wiped by
+ * a field the uploaded CV doesn't have. Lists the CV does have replace the
+ * builder's lists.
+ */
+export function importToPatch(fields) {
+  const set = {};
+  for (const key of TEXT_FIELDS) {
+    const v = typeof fields?.[key] === "string" ? fields[key].trim() : "";
+    if (v) set[key] = v;
+  }
+  for (const key of Object.keys(ITEM_SHAPES)) {
+    const items = (Array.isArray(fields?.[key]) ? fields[key] : []).filter((item) => !itemIsBlank(item));
+    if (items.length) set[key] = items;
+  }
+  return set;
+}
+
 /** Text of a CV or any document the user attaches, OCR included. */
 export async function extractDocumentText(file, onProgress) {
   const ext = file.name.toLowerCase().split(".").pop();
   if (ext === "txt" || ext === "md") return (await file.text()).trim();
   if (ext === "pdf") return readPdf(file, onProgress);
-  if (ext === "docx") return postParse(file, file.name);
+  if (ext === "docx") return readDocx(file);
   if (ext === "doc") throw new Error("Old .doc files can't be read. Save it as .docx or PDF and try again.");
   if (DOC_IMAGE_EXT.includes(ext) || file.type.startsWith("image/")) {
     onProgress?.("Scanning the document…");
