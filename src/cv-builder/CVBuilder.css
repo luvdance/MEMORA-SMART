@@ -1219,6 +1219,40 @@
   top: 0;
 }
 
+/* Title on the left, Reset on the right. */
+.fmt-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.fmt-panel__header .fmt-panel__title {
+  margin-bottom: 0;
+}
+
+.fmt-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #555;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fmt-reset:hover,
+.fmt-reset:focus-visible {
+  border-color: #9D00FF;
+  color: #9D00FF;
+}
+
 .fmt-panel__title {
   font-size: 0.85rem;
   font-weight: 700;
@@ -1254,22 +1288,43 @@
   margin-bottom: 10px;
 }
 
+/* Font tiles: 2 per row in the desktop panel, more on wider screens.
+   Each tile shows a sample in its own font, like the bullet tiles. */
 .fmt-fonts {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 6px;
 }
 
 .fmt-font-btn {
-  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 6px 7px;
   border-radius: 8px;
   border: 1px solid #e2e8f0;
   background: #fff;
   font-size: 0.85rem;
   color: #333;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   transition: 0.2s;
+}
+
+.fmt-font-btn__sample {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.fmt-font-btn__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
 }
 
 .fmt-font-btn:hover {

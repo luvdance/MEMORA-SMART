@@ -71,15 +71,19 @@ export default function FormatPanel({ format, setFormat }) {
       {/* FONT FAMILY */}
       <div className="fmt-section">
         <div className="fmt-section__label">Font Family</div>
-        <div className="fmt-fonts">
+        <div className="fmt-fonts" role="radiogroup" aria-label="Font family">
           {FONT_OPTIONS.map((f) => (
             <button
               key={f.value}
+              type="button"
+              role="radio"
+              aria-checked={format.fontFamily === f.value}
               className={`fmt-font-btn ${format.fontFamily === f.value ? "fmt-font-btn--active" : ""}`}
               style={{ fontFamily: f.value }}
               onClick={() => upd("fontFamily", f.value)}
             >
-              {f.label}
+              <span className="fmt-font-btn__sample" aria-hidden="true">Aa</span>
+              <span className="fmt-font-btn__name">{f.label}</span>
             </button>
           ))}
         </div>

@@ -12,7 +12,7 @@ const SEGMENTS = [
   { id: "background", label: "Background", icon: "fa-fill-drip", tone: "teal" },
   { id: "fonts", label: "Fonts", icon: "fa-font" },
   { id: "order", label: "Order", icon: "fa-arrow-down-short-wide" },
-  { id: "format", label: "Spacing", icon: "fa-sliders" },
+  { id: "format", label: "Format", icon: "fa-sliders" },
 ];
 
 // A few extra accents that print well, alongside the brand set.

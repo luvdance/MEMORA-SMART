@@ -305,6 +305,22 @@
     border-radius: var(--mapp-radius);
     padding: 16px;
   }
+  /* The Format panel is a 240px floating box on desktop. Inside this card it
+     fills the width, so fonts and bullets get more tiles per row. */
+  .mapp-card .fmt-panel {
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    position: static;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+  /* 8 fonts: two full rows of four. */
+  .mapp-card .fmt-fonts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .mapp-card__title {
     margin: 0 0 12px;
     font-size: 0.78rem;
