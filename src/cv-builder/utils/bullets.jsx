@@ -15,6 +15,8 @@ export function BulletProvider({ style, accent, children }) {
 }
 
 
+const SIMPLE_SHAPES = new Set(["disc", "ring", "square", "dash"]);
+
 const SHAPES = {
   disc: (c) => <circle cx="5" cy="5" r="2.6" fill={c} />,
   ring: (c) => <circle cx="5" cy="5" r="2.5" fill="none" stroke={c} strokeWidth="1.4" />,
@@ -39,7 +41,10 @@ const SHAPES = {
  */
 export function BulletMark({ style, color, fontSize, boxHeight }) {
   const shape = SHAPES[style] || SHAPES.disc;
-  const size = Math.max(6, Math.round(fontSize * 0.62));
+  // Detailed shapes (tick, star, arrow…) need more room than a dot, or at
+  // body-text size they all read as the same small blob.
+  const scale = SIMPLE_SHAPES.has(style) ? 0.62 : 0.9;
+  const size = Math.max(7, Math.round(fontSize * scale));
   return (
     <span
       aria-hidden="true"

@@ -130,6 +130,29 @@ function ContactItem({ icon, text, color, fontSize }) {
 }
 
 
+// ── CHOSEN BULLETS ──
+// When the person picks a bullet in Format, every line gets it, whatever the
+// line starts with: lines typed without "-" and symbols pasted from Word
+// (●, ▪, ✓, the Wingdings dot…) would otherwise stay a plain paragraph and the
+// choice would seem to do nothing. "auto" never reaches here, so templates
+// keep their own look until a bullet is picked.
+const LEAD_MARK = /^[-*•●○◦▪▫■□◆◇♦►▸▶▹➢➤➔→✓✔✗★☆–—]+\s*/;
+
+function ChosenBullets({ lines, style, color, markColor, fontSize, lineHeight, gap, rowGap, margin, opacity }) {
+  return (
+    <div style={{ margin }}>
+      {lines.map((line, i) => (
+        <div key={i} className="cv-bullet" style={{ display: "flex", gap, marginBottom: rowGap }}>
+          <BulletMark style={style} color={markColor} fontSize={fontSize} boxHeight={fontSize * lineHeight} />
+          <span style={{ fontSize, lineHeight, color, opacity, textAlign: "justify" }}>
+            {line.replace(LEAD_MARK, "")}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── BULLET LIST HELPER ──
 function BulletList({ text, fontSize, lineHeight, color, accent }) {
   // The bullet the person chose in Format ("auto" keeps the disc).
@@ -137,25 +160,18 @@ function BulletList({ text, fontSize, lineHeight, color, accent }) {
   if (!text) return null;
 
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+  if (bullet.style !== "auto") {
+    return (
+      <ChosenBullets
+        lines={lines} style={bullet.style} color={color} markColor={bullet.accent || accent || color}
+        fontSize={fontSize} lineHeight={lineHeight} gap={6} rowGap={3} margin="4px 0 0" opacity={0.88}
+      />
+    );
+  }
   const bulletLines = lines.filter(l => /^[-*•]\s*/.test(l));
 
   // If most lines look like bullets, render as a real list
   if (bulletLines.length >= Math.max(1, lines.length - 1)) {
-    if (bullet.style !== "auto") {
-      const markColor = bullet.accent || accent || color;
-      return (
-        <div style={{ margin: "4px 0 0" }}>
-          {lines.map((line, i) => (
-            <div key={i} className="cv-bullet" style={{ display: "flex", gap: 6, marginBottom: 3 }}>
-              <BulletMark style={bullet.style} color={markColor} fontSize={fontSize} boxHeight={fontSize * lineHeight} />
-              <span style={{ fontSize, lineHeight, color, opacity: 0.88, textAlign: "justify" }}>
-                {line.replace(/^[-*•]\s*/, "")}
-              </span>
-            </div>
-          ))}
-        </div>
-      );
-    }
     return (
     <ul style={{
       margin: "4px 0 0",
@@ -1527,6 +1543,14 @@ function FineBullets({ text, fontSize, lineHeight, color, accent }) {
   const bullet = useBulletStyle();
   if (!text) return null;
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+  if (bullet.style !== "auto") {
+    return (
+      <ChosenBullets
+        lines={lines} style={bullet.style} color={color} markColor={bullet.accent || accent}
+        fontSize={fontSize} lineHeight={lineHeight} gap={8} rowGap={4} margin="5px 0 0" opacity={0.85}
+      />
+    );
+  }
   const bulletLines = lines.filter(l => /^[-*•]\s*/.test(l));
 
   if (bulletLines.length >= Math.max(1, lines.length - 1)) {
@@ -1536,13 +1560,9 @@ function FineBullets({ text, fontSize, lineHeight, color, accent }) {
         const cleaned = line.replace(/^[-*•]\s*/, "");
         return (
           <div key={i} style={{ display: "flex", gap: 8, marginBottom: 4 }}>
-            {bullet.style !== "auto" ? (
-              <BulletMark style={bullet.style} color={bullet.accent || accent} fontSize={fontSize} boxHeight={fontSize * lineHeight} />
-            ) : (
             <span style={{ color: accent, fontSize: fontSize - 1, lineHeight: lineHeight, flexShrink: 0, fontWeight: 700 }}>
               ▸
             </span>
-            )}
             <span style={{ fontSize, lineHeight, color, opacity: 0.85, textAlign: "justify" }}>{cleaned}</span>
           </div>
         );
