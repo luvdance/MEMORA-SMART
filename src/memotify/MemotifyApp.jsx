@@ -8,6 +8,12 @@ import Tracker from "./pages/Tracker";
 import PublicPassport from "./pages/PublicPassport";
 import { InterviewList, InterviewRoom } from "./pages/Interview";
 import Hire, { HireJob, HirePost, HireTalent } from "./pages/Hire";
+import StudyHome from "./pages/study/StudyHome";
+import Scholarships from "./pages/study/Scholarships";
+import Admissions from "./pages/study/Admissions";
+import Visas from "./pages/study/Visas";
+import News from "./pages/study/News";
+import Rankings from "./pages/study/Rankings";
 
 /**
  * Memotify's routes, under /memotify/* in App.jsx. Lazy-loaded from there, so
@@ -26,6 +32,14 @@ export default function MemotifyApp() {
         <Route path="interview" element={<InterviewList />} />
         <Route path="interview/:jobId" element={<InterviewRoom />} />
         <Route path="p/:id" element={<PublicPassport />} />
+        <Route path="study" element={<StudyHome />} />
+        <Route path="study/scholarships" element={<Scholarships />} />
+        <Route path="study/admissions" element={<Admissions />} />
+        <Route path="study/visas" element={<Visas />} />
+        <Route path="study/news" element={<News />} />
+        <Route path="study/rankings" element={<Rankings />} />
+        <Route path="scholarships" element={<Navigate to="/memotify/study/scholarships" replace />} />
+        <Route path="visas" element={<Navigate to="/memotify/study/visas" replace />} />
         <Route path="hire" element={<Hire />} />
         <Route path="hire/post" element={<HirePost />} />
         <Route path="hire/job/:id" element={<HireJob />} />

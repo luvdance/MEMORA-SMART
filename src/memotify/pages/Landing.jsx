@@ -9,6 +9,10 @@ import { skillLabel } from "../data/skills";
 import { ArrowRight, Buildings, Prohibit, ShieldCheck } from "../icons";
 import CvBanner from "../CvBanner";
 import AcademyBanner from "../AcademyBanner";
+import Doors from "../study/Doors";
+import ScholarshipRow from "../study/ScholarshipRow";
+import { NewsRow } from "../study/parts";
+import { useSavedDeadlines, useStaleRefresh } from "../study/useStudy";
 // A 72 KB copy of assets/memotify_hero.jpg (2.8 MB), for mobile data.
 import heroImage from "../../assets/memotify/hero.webp";
 
@@ -25,12 +29,15 @@ const minus = (n) => (n ? `−${fmt(n)}` : "0");
 
 export default function Landing() {
   useSEO({
-    title: "Memotify — Jobs for Nigerian Graduates, Checked and Current",
+    title: "Memotify — Jobs, Scholarships, Admissions and Visas for Nigerians",
     description:
-      "Real jobs open to people in Nigeria. We check the job. You prove the skill.",
+      "Jobs, scholarships, admission windows and visa rules that are open to Nigerians today, checked every morning.",
   });
 
   const { data, reload } = useLoad("stats");
+  const study = useLoad("study-home");
+  useStaleRefresh(study.data?.meta, study.reload);
+  const saves = useSavedDeadlines();
   const asked = useRef(false);
 
   // The first visitor after the pool goes stale refreshes it for everyone.
@@ -42,30 +49,39 @@ export default function Landing() {
 
   const counts = data?.meta?.counts;
   const turnedAway = counts ? counts.closedToNigeria + counts.stale + counts.scam : 0;
+  const sc = study.data?.meta?.counts;
+  const sTotal = study.data?.scholarships?.total;
 
   return (
     <Shell tabs={false} dark wide>
       <section className="mf-hero">
         <div className="mf-hero__in">
-          <p className="mf-eyebrow">For Nigerian graduates</p>
+          <p className="mf-eyebrow">Jobs · Scholarships · Admissions · Visas</p>
           <h1>
-            We check the job.
+            Find the job.
             <br />
-            <em>You prove the skill.</em>
+            Fund the degree.
+            <br />
+            <em>Get the visa right.</em>
           </h1>
           <p className="mf-hero__lede">
-            Most "remote" jobs quietly reject Nigeria. Memotify shows only roles that accept you, are
-            still open, and do not smell like a scam. Then it shows you exactly what stands between you
-            and each one.
+            Every morning Memotify reads job boards, scholarship calls, admission calendars and embassy
+            rules. It keeps only what a Nigerian can apply for today, shows when each one closes, and
+            tells you what stands between you and it.
           </p>
           <div className="mf-hero__go">
             <Link className="mf-btn mf-btn--light" to="/memotify/jobs">
               See today's jobs <ArrowRight size={18} weight="bold" />
             </Link>
-            <Link className="mf-hero__alt" to="/memotify/hire">
-              I'm hiring
+            <Link className="mf-btn mf-btn--outline" to="/memotify/study/scholarships">
+              Find a scholarship
             </Link>
           </div>
+          <p className="mf-hero__also">
+            <Link to="/memotify/study/visas">Visa board</Link>
+            <Link to="/memotify/study/rankings">University rankings</Link>
+            <Link to="/memotify/hire">I'm hiring</Link>
+          </p>
         </div>
 
         <div className="mf-hero__photo">
@@ -79,10 +95,10 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="mf-tape" aria-label="Today's job check">
+      <section className="mf-tape" aria-label="Today's check">
         <div className="mf-tape__in">
           <p className="mf-tape__head">
-            <b>Today's check</b>
+            <b>Today's job check</b>
             {data?.meta?.checkedAt && <span>{ago(data.meta.checkedAt)}</span>}
           </p>
           {counts ? (
@@ -92,12 +108,32 @@ export default function Landing() {
                 <div><dt>Closed to Nigeria</dt><dd>{minus(counts.closedToNigeria)}</dd></div>
                 <div><dt>Too old to trust</dt><dd>{minus(counts.stale)}</dd></div>
                 <div><dt>Failed the scam check</dt><dd>{minus(counts.scam)}</dd></div>
-                <div className="mf-tape__total"><dt>On the board</dt><dd>{fmt(data.meta.count)}</dd></div>
+                <div className="mf-tape__total"><dt>Jobs on the board</dt><dd>{fmt(data.meta.count)}</dd></div>
               </dl>
               <p className="mf-tape__foot">{fmt(turnedAway)} turned away so you don't waste an evening on them.</p>
             </>
           ) : (
             <p className="mf-tape__foot">Running today's check. The numbers land here shortly.</p>
+          )}
+        </div>
+        <div className="mf-tape__in mf-tape__in--next">
+          <p className="mf-tape__head">
+            <b>Today's scholarship check</b>
+            {study.data?.meta?.checkedAt && <span>{ago(study.data.meta.checkedAt)}</span>}
+          </p>
+          {sc ? (
+            <>
+              <dl>
+                <div><dt>Calls read</dt><dd>{fmt(sc.seen - sc.duplicate)}</dd></div>
+                <div><dt>Not a study award</dt><dd>{minus(sc.notStudy)}</dd></div>
+                <div><dt>Only for other nationals</dt><dd>{minus(sc.closedToNigeria)}</dd></div>
+                <div><dt>Deadline passed</dt><dd>{minus(sc.expired)}</dd></div>
+                <div className="mf-tape__total"><dt>Open to you</dt><dd>{fmt(sTotal)}</dd></div>
+              </dl>
+              <p className="mf-tape__foot">Every call shows its deadline. A call leaves the board the day it closes.</p>
+            </>
+          ) : (
+            <p className="mf-tape__foot">Reading today's scholarship calls. The numbers land here shortly.</p>
           )}
         </div>
       </section>
@@ -124,7 +160,34 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="mf-band mf-band--flush">
+      <section className="mf-band mf-band--paper">
+        <div className="mf-band__in">
+          <header className="mf-sect">
+            <p className="mf-eyebrow mf-eyebrow--violet">New: the Study desk</p>
+            <h2>Planning to study? Start with what is open.</h2>
+            <p>
+              Scholarships sorted by deadline, admission windows from JAMB to UCAS, and the visa rules that
+              apply to Nigerians this month. Save any deadline to your Tracker or your phone's calendar.
+            </p>
+          </header>
+          <Doors home={study.data} />
+          {study.data?.scholarships?.closingSoon?.length > 0 && (
+            <>
+              <h3 className="mf-band__sub">Closing soonest</h3>
+              <div className="st-list">
+                {study.data.scholarships.closingSoon.slice(0, 4).map((item) => (
+                  <ScholarshipRow key={item.id} item={item} saved={saves.ids.has(item.id)} onSave={saves.toggle} busy={saves.busy === item.id} />
+                ))}
+              </div>
+            </>
+          )}
+          <Link className="mf-more" to="/memotify/study">
+            Open the Study desk <ArrowRight size={17} weight="bold" />
+          </Link>
+        </div>
+      </section>
+
+      <section className="mf-band mf-band--flush mf-band--top">
         <div className="mf-band__in"><CvBanner /></div>
       </section>
 
@@ -171,7 +234,25 @@ export default function Landing() {
         </section>
       )}
 
-      <section className="mf-band mf-band--flush">
+      {study.data?.news?.length > 0 && (
+        <section className="mf-band mf-band--paper">
+          <div className="mf-split mf-split--news">
+            <header className="mf-sect">
+              <h2>What changed this week</h2>
+              <p>
+                Rankings, admission notices, visa rules and student loans: the news that should change a
+                decision, from Nigerian and international publishers.
+              </p>
+              <Link className="mf-link" to="/memotify/study/rankings">Where Nigerian universities stand</Link>
+            </header>
+            <div className="st-newslist">
+              {study.data.news.slice(0, 5).map((item) => <NewsRow key={item.id} item={item} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="mf-band mf-band--flush mf-band--top">
         <div className="mf-band__in"><AcademyBanner /></div>
       </section>
 
@@ -180,7 +261,7 @@ export default function Landing() {
           <div>
             <ShieldCheck size={30} weight="duotone" />
             <h3>Nobody pays to apply</h3>
-            <p>Ask for a "registration fee" and your job does not go up. Three reports take a listing down until we review it.</p>
+            <p>Ask for a "registration fee" and your job does not go up. Scholarship calls that mention a fee carry a warning. Three reports take a listing down.</p>
           </div>
           <div>
             <Prohibit size={30} weight="duotone" />

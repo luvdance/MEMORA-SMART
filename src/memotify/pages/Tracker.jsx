@@ -6,7 +6,9 @@ import { api, useLoad } from "../api";
 import { Monogram, Notice, Spinner } from "../Bits";
 import { ago } from "../format";
 import { TRACK_STAGES } from "../data/skills";
-import { ArrowSquareOut, Kanban, Lightning, PaperPlaneTilt, UserSound } from "../icons";
+import { ArrowSquareOut, Hourglass, Kanban, Lightning, PaperPlaneTilt, UserSound, X } from "../icons";
+import { DeadlineStub } from "../study/parts";
+import { fullDate } from "../data/study";
 
 const FOLLOW_UP_MS = 7 * 86400000;
 
@@ -27,7 +29,7 @@ export default function Tracker() {
         <section className="mf-intro">
           <Kanban size={40} weight="duotone" />
           <h1>Stop losing track of where you applied</h1>
-          <p>Save roles, log applications, and see which ones need a follow-up.</p>
+          <p>Save roles and scholarship deadlines, log applications, and see which ones need a follow-up.</p>
           <button type="button" className="mf-btn" onClick={signIn}>Sign in to start</button>
         </section>
       </Shell>
@@ -50,6 +52,8 @@ function Board() {
   return (
     <div className="mf-tracker">
       <h1 className="mf-title">Tracker</h1>
+      <Deadlines />
+      <h2 className="mf-h2">Job applications</h2>
       <div className="mf-tabsbar" role="tablist">
         {TRACK_STAGES.map((stage) => (
           <button
@@ -129,5 +133,61 @@ function Item({ item, onChange }) {
         )}
       </div>
     </li>
+  );
+}
+
+/** Scholarship and admission deadlines saved from the Study desk, soonest first. */
+function Deadlines() {
+  const { data, reload } = useLoad("study-saved");
+  const [busy, setBusy] = useState(null);
+  const [now] = useState(() => Date.now());
+  const items = data?.items || [];
+
+  const remove = async (id) => {
+    setBusy(id);
+    await api("study-save", { body: { id, remove: true } }).catch(() => {});
+    await reload();
+    setBusy(null);
+  };
+
+  if (!data) return null;
+  const upcoming = items.filter((item) => !item.deadline || item.deadline >= now);
+  const past = items.length - upcoming.length;
+
+  return (
+    <section className="st-saved">
+      <h2><Hourglass size={20} weight="duotone" /> Study deadlines</h2>
+      {items.length === 0 ? (
+        <p>
+          Save a scholarship or an admission window from the{" "}
+          <Link className="mf-link" to="/memotify/study">Study desk</Link> and its deadline appears here.
+        </p>
+      ) : (
+        <>
+          <p>{upcoming.length} coming up{past ? `, ${past} passed` : ""}. Closest first.</p>
+          <ul>
+            {items.map((item) => (
+              <li key={item.id}>
+                <DeadlineStub deadline={item.deadline} open={item.deadline ? null : "varies"} />
+                <div className="st-saved__body">
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+                  <span>
+                    {item.place ? `${item.place} · ` : ""}
+                    {item.deadline && item.deadline < now
+                      ? `Closed ${fullDate(item.deadline)}`
+                      : item.usual
+                        ? "Usual window, confirm the date"
+                        : item.kind === "admission" ? "Admission window" : "Scholarship"}
+                  </span>
+                </div>
+                <button type="button" className="st-saved__x" aria-label={`Remove ${item.title}`} disabled={busy === item.id} onClick={() => remove(item.id)}>
+                  <X size={16} weight="bold" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

@@ -6,7 +6,7 @@ import { api, devUser } from "./api";
 import lockup from "../assets/memotify/lockup.png";
 import lockupDark from "../assets/memotify/lockup-dark.png";
 import {
-  Briefcase, Buildings, CaretDown, FileText, GraduationCap, Kanban, SignOut, Stamp, UserCircle, UserGear, UserSound,
+  BookOpenText, Briefcase, Buildings, CaretDown, FileText, GraduationCap, Kanban, SignOut, Stamp, UserCircle, UserGear, UserSound,
 } from "./icons";
 import "./memotify.css";
 
@@ -70,6 +70,7 @@ export function useRequireSignIn() {
 
 const TABS = [
   { to: "/memotify/jobs", label: "Jobs", icon: Briefcase },
+  { to: "/memotify/study", label: "Study", icon: GraduationCap },
   { to: "/memotify/passport", label: "Passport", icon: Stamp },
   { to: "/memotify/tracker", label: "Tracker", icon: Kanban },
   { to: "/memotify/hire", label: "Hire", icon: Buildings },
@@ -77,11 +78,11 @@ const TABS = [
 
 const ACCOUNT_LINKS = [
   { to: "/memotify/passport", label: "My profile and Passport", icon: Stamp },
-  { to: "/memotify/tracker", label: "My applications", icon: Kanban },
+  { to: "/memotify/tracker", label: "My applications and deadlines", icon: Kanban },
   { to: "/memotify/interview", label: "Interview practice", icon: UserSound },
   { to: "/memotify/hire", label: "Employer workspace", icon: Buildings },
   { to: "/dashboard/cv-builder", label: "CV Builder", icon: FileText },
-  { to: "/academy", label: "Academy", icon: GraduationCap },
+  { to: "/academy", label: "Academy", icon: BookOpenText },
   { to: "/dashboard/profile", label: "Account settings", icon: UserGear },
 ];
 
@@ -203,16 +204,20 @@ export function SiteFooter() {
     <footer className="mf-foot">
       <div className="mf-foot__in">
         <img src={lockupDark} alt="Memotify" className="mf-foot__logo" />
-        <p>Real opportunities. Right on time. Built in Nigeria by Memora Smart Technologies.</p>
+        <p>Jobs, scholarships, admissions and visas for Nigerians, checked every day. Built in Nigeria by Memora Smart Technologies.</p>
         <nav aria-label="More from Memora Smart">
           <Link to="/memotify/jobs">Browse jobs</Link>
+          <Link to="/memotify/study/scholarships">Scholarships</Link>
+          <Link to="/memotify/study/admissions">Admission windows</Link>
+          <Link to="/memotify/study/visas">Visa board</Link>
+          <Link to="/memotify/study/rankings">University rankings</Link>
           <Link to="/memotify/hire">Hire on Memotify</Link>
           <Link to="/cv-builder">CV Builder</Link>
           <Link to="/ats-check">ATS checker</Link>
           <Link to="/academy">Academy</Link>
         </nav>
         <p className="mf-foot__small">
-          Memotify never charges you to apply. Any employer who asks you for money is breaking our rules: report the job.
+          Memotify never charges you to apply. Any employer or scholarship that asks you for money to apply is breaking our rules: report it.
         </p>
       </div>
     </footer>

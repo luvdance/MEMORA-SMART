@@ -120,6 +120,30 @@
       "destination": "/memotify/hire/index.html"
     },
     {
+      "source": "/memotify/study",
+      "destination": "/memotify/study/index.html"
+    },
+    {
+      "source": "/memotify/study/scholarships",
+      "destination": "/memotify/study/scholarships/index.html"
+    },
+    {
+      "source": "/memotify/study/admissions",
+      "destination": "/memotify/study/admissions/index.html"
+    },
+    {
+      "source": "/memotify/study/visas",
+      "destination": "/memotify/study/visas/index.html"
+    },
+    {
+      "source": "/memotify/study/news",
+      "destination": "/memotify/study/news/index.html"
+    },
+    {
+      "source": "/memotify/study/rankings",
+      "destination": "/memotify/study/rankings/index.html"
+    },
+    {
       "source": "/academy",
       "destination": "/academy/index.html"
     },

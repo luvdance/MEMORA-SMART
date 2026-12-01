@@ -80,9 +80,9 @@ export const ROUTE_META = {
 
   /* ── Memotify ─────────────────────────────────────────────────────── */
   "/memotify": {
-    title: "Memotify — Jobs for Nigerian Graduates, Checked and Current",
+    title: "Memotify — Jobs, Scholarships, Admissions and Visas for Nigerians",
     description:
-      "Real jobs open to people in Nigeria, remote and local. We check that each role accepts you, is still live and is not a scam. You prove your skills and go to the front.",
+      "Jobs, scholarships, admission windows and visa rules open to Nigerians today, checked every morning. See what closes when, and what stands between you and each one.",
     type: "website",
   },
   "/memotify/jobs": {
@@ -95,6 +95,43 @@ export const ROUTE_META = {
     title: "Hire Nigerian Graduates by Proven Skill — Memotify",
     description:
       "Post a role and see applicants ranked by skills they have proved in graded checks and exams, not just claimed on a CV.",
+    type: "website",
+  },
+
+  "/memotify/study": {
+    title: "Study Desk: Scholarships, Admissions and Visas for Nigerians — Memotify",
+    description:
+      "Scholarships open to Nigerians, admission windows, student visa rules and education news, checked every day.",
+    type: "website",
+  },
+  "/memotify/study/scholarships": {
+    title: "Scholarships Open to Nigerians, Updated Daily — Memotify",
+    description:
+      "Postgraduate, undergraduate and secondary school scholarships Nigerians can apply for now, sorted by deadline and checked every day.",
+    type: "website",
+  },
+  "/memotify/study/admissions": {
+    title: "Admission Windows: JAMB, UCAS, Common App and More — Memotify",
+    description:
+      "Which university application windows are open today, in Nigeria and abroad, and how many days are left on each.",
+    type: "website",
+  },
+  "/memotify/study/visas": {
+    title: "Student Visa Rules for Nigerians: UK, US, Canada and More — Memotify",
+    description:
+      "Which student visas are open to Nigerians today, what they cost, how much money you must show, and what changed recently.",
+    type: "website",
+  },
+  "/memotify/study/news": {
+    title: "Nigerian University and Study Abroad News, Daily — Memotify",
+    description:
+      "Rankings, admissions, student visas, loans and scholarships: the news that changes a Nigerian student's decision, gathered every day.",
+    type: "website",
+  },
+  "/memotify/study/rankings": {
+    title: "Where Nigerian Universities Rank, and Where to Study Abroad — Memotify",
+    description:
+      "Nigerian universities in the THE and QS world tables, what each does well, and which countries are strongest for each subject.",
     type: "website",
   },
 

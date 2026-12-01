@@ -1,0 +1,273 @@
+/* MEMOTIFY STUDY DESK
+   Same tokens and rules as memotify.css: mobile first, scoped under .mf.
+   One new motif: the ticket stub, for a deadline. Colour carries urgency,
+   but the stub always says the date and the days in words as well. */
+
+/* ── Head band and section tabs ─────────── */
+.mf .st-head { background: var(--ink); color: #fff; }
+.mf .st-head__in { max-width: 1040px; margin: 0 auto; padding: 22px var(--gutter) 18px; }
+.mf .st-head .mf-eyebrow { color: #c8c3f2; }
+.mf .st-head h1 { margin-top: 6px; font-size: clamp(30px, 8.5vw, 48px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.04; }
+.mf .st-head__lede { margin-top: 10px; max-width: 40em; font-size: 16px; color: #dcd9f0; }
+.mf .st-head__meta { margin-top: 10px; font-family: var(--mono); font-size: 12px; color: #b9a3ff; }
+
+.mf .st-nav { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.mf .st-nav__in { display: flex; gap: 20px; max-width: 1040px; margin: 0 auto; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.mf .st-nav__in::-webkit-scrollbar { display: none; }
+.mf .st-nav__link { flex: none; padding: 12px 0 10px; font-size: 15px; font-weight: 600; color: #c8c3f2; border-bottom: 3px solid transparent; }
+.mf .st-nav__link.active { color: #fff; border-bottom-color: var(--violet-bright); }
+
+.mf .st-wrap { max-width: 1040px; margin: 0 auto; padding: 14px var(--gutter) 40px; }
+.mf .st-tools { display: grid; gap: 0; }
+.mf .st-tools .mf-search { margin-bottom: 2px; }
+
+/* ── Sections ──────────────────────────── */
+.mf .st-sect { margin-top: 34px; }
+.mf .st-sect--tight { margin-top: 20px; }
+.mf .st-sect h2 { font-size: clamp(22px, 6vw, 30px); font-weight: 800; }
+.mf .st-sect > p { margin-top: 6px; max-width: 42em; color: var(--ink-2); }
+.mf .st-sect__n { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--ink-3); vertical-align: 3px; }
+.mf .st-sect--paper { margin-inline: calc(var(--gutter) * -1); padding: 24px var(--gutter); background: var(--sheet); border-block: 1px solid var(--line); }
+.mf .st-src { margin-top: 10px; font-size: 14px; }
+
+/* ── Scholarship rows ──────────────────── */
+.mf .st-list { margin-top: 12px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mf .st-row { border-bottom: 1px solid var(--line); }
+.mf .st-row:last-child { border-bottom: 0; }
+.mf .st-row.is-open { background: #fbfaff; }
+.mf .st-row__main { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 14px 14px 13px; text-align: left; }
+.mf .st-row__main:hover { background: #fbfaff; }
+.mf .st-row__body { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.mf .st-row__title { font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.mf .st-row__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; }
+.mf .st-row__place { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--ink-2); }
+.mf .st-row__place svg { color: var(--violet); }
+.mf .st-level { padding: 1px 7px; border-radius: 4px; background: #e9e6ff; color: var(--ink); font-weight: 600; }
+.mf .st-fund { padding: 1px 7px; border-radius: 4px; font-weight: 700; }
+.mf .st-fund--full { background: var(--green-bg); color: var(--green); }
+.mf .st-fund--partial { background: var(--paper); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.mf .st-row__src { font-family: var(--mono); font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.mf .st-row__src b { margin-right: 6px; color: var(--green); }
+.mf .st-row__caret { flex: none; margin-top: 2px; color: var(--ink-3); transition: transform 0.15s; }
+.mf .st-row.is-open .st-row__caret { transform: rotate(180deg); }
+
+.mf .st-row__more { padding: 0 14px 16px; display: grid; gap: 10px; }
+.mf .st-row__sum { font-size: 15px; line-height: 1.6; color: #33305c; overflow-wrap: anywhere; }
+.mf .st-row__warn { display: flex; gap: 7px; align-items: flex-start; padding: 9px 11px; font-size: 14px; font-weight: 600; background: var(--amber-bg); color: var(--amber); border-radius: 6px; }
+.mf .st-row__warn svg { flex: none; margin-top: 2px; }
+.mf .st-row__dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 0; border-block: 1px dashed var(--line); }
+.mf .st-row__dl dt, .mf .st-facts dt { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
+.mf .st-row__dl dd { font-weight: 600; font-size: 15px; }
+.mf .st-row__note { font-size: 13px; color: var(--ink-3); }
+
+/* The stub: a deadline torn off a ticket. */
+.mf .st-stub {
+  flex: none; display: grid; justify-items: center; align-content: center; width: 64px; min-height: 58px; padding: 6px 4px;
+  font-family: var(--mono); text-align: center; border-radius: 6px; background: var(--paper);
+  border: 1.5px dashed #c9c5e2;
+}
+.mf .st-stub b { font-size: 14px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.mf .st-stub i { font-style: normal; font-size: 11px; color: var(--ink-3); }
+.mf .st-stub--hot { background: #fdecea; border-color: var(--red); }
+.mf .st-stub--hot b, .mf .st-stub--hot i { color: var(--red); }
+.mf .st-stub--warm { background: var(--amber-bg); border-color: #e0a64b; }
+.mf .st-stub--warm b { color: var(--amber); }
+.mf .st-stub--cool { background: var(--sheet); }
+.mf .st-stub--none b { font-size: 12px; color: var(--ink-2); }
+
+/* ── Actions ───────────────────────────── */
+.mf .st-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
+.mf .st-act {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 11px; font-size: 14px; font-weight: 600;
+  color: var(--ink-2); background: var(--sheet) !important; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line);
+}
+.mf .st-act:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink-3); }
+.mf .st-act.is-on { color: var(--violet); box-shadow: inset 0 0 0 1.5px var(--violet); background: var(--lilac) !important; }
+
+/* ── Cards (windows, programmes) ───────── */
+.mf .st-cards { display: grid; gap: 10px; margin-top: 12px; }
+.mf .st-card { display: grid; gap: 10px; padding: 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.mf .st-card--link:hover { border-color: #c9c5e2; }
+.mf .st-card__head { display: flex; gap: 10px; align-items: flex-start; }
+.mf .st-card__head > div { flex: 1; min-width: 0; }
+.mf .st-card h3 { font-family: var(--body); font-size: 16px; font-weight: 700; letter-spacing: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.mf .st-card__head p { font-size: 13px; color: var(--ink-3); }
+.mf .st-card__when { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.mf .st-card__text { font-size: 15px; color: var(--ink-2); }
+.mf .st-card__alert { display: flex; gap: 7px; align-items: flex-start; padding: 9px 11px; font-size: 14px; font-weight: 600; color: var(--red); background: #fdecea; border-radius: 6px; }
+.mf .st-card__alert svg { flex: none; margin-top: 2px; }
+
+.mf .st-code {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; font-family: var(--mono); font-size: 13px; font-weight: 700;
+  color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 4px;
+}
+
+/* A rubber-stamp status, like the job verdicts. */
+.mf .st-state {
+  flex: none; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 2px 6px; border: 1.5px solid currentColor; border-radius: 3px; transform: rotate(-2deg); white-space: nowrap; color: var(--ink-3);
+}
+.mf .st-state--open { color: var(--green); }
+.mf .st-state--hot { color: var(--red); }
+.mf .st-state--soon { color: var(--blue); }
+.mf .st-state--tight { color: var(--amber); }
+.mf .st-state--paused { color: var(--red); }
+
+/* Twelve months as a strip, today on the left. */
+.mf .st-bar__track { position: relative; height: 10px; background: repeating-linear-gradient(90deg, var(--paper) 0 calc(100% / 12 - 1px), var(--line) calc(100% / 12 - 1px) calc(100% / 12)); border-radius: 3px; overflow: hidden; }
+.mf .st-bar__win { position: absolute; top: 0; bottom: 0; background: var(--ink-3); border-radius: 2px; }
+.mf .st-bar__win--open { background: var(--green); }
+.mf .st-bar__win--soon { background: var(--blue); }
+.mf .st-bar__now { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--red); }
+.mf .st-bar__months { display: grid; grid-template-columns: repeat(12, 1fr); margin-top: 3px; font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+.mf .st-bar__months span:first-child { color: var(--red); font-weight: 700; }
+
+/* ── Visas ─────────────────────────────── */
+.mf .st-status { margin-top: 12px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mf .st-status__row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.mf .st-status__row:last-child { border-bottom: 0; }
+.mf .st-status__row:hover { background: #fbfaff; }
+.mf .st-status__name { flex: 1; min-width: 0; }
+.mf .st-status__name b, .mf .st-status__name span { display: block; }
+.mf .st-status__name span { font-size: 13px; color: var(--ink-3); }
+
+.mf .st-visas { display: grid; gap: 10px; margin-top: 12px; }
+.mf .st-visa { background: var(--sheet); border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; scroll-margin-top: 70px; }
+.mf .st-visa--tight { border-left-color: #e0a64b; }
+.mf .st-visa--paused { border-left-color: var(--red); }
+.mf .st-visa summary { display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; list-style: none; }
+.mf .st-visa summary::-webkit-details-marker { display: none; }
+.mf .st-visa__sum { flex: 1; min-width: 0; }
+.mf .st-visa__sum b { display: block; font-size: 16px; line-height: 1.3; }
+.mf .st-visa__sum span { font-size: 13px; color: var(--ink-3); }
+.mf .st-visa__caret { flex: none; color: var(--ink-3); transition: transform 0.15s; }
+.mf .st-visa[open] .st-visa__caret { transform: rotate(180deg); }
+.mf .st-visa__body { display: grid; gap: 12px; padding: 0 14px 16px; }
+.mf .st-visa__body > p { color: #33305c; }
+.mf .st-visa__body h3 { font-family: var(--body); font-size: 15px; font-weight: 700; letter-spacing: 0; }
+.mf .st-facts { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.mf .st-facts div { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.mf .st-facts dd { font-weight: 600; font-size: 15px; }
+.mf .st-tips { display: grid; gap: 7px; }
+.mf .st-tips li { padding-left: 12px; border-left: 2px solid var(--violet); font-size: 15px; color: var(--ink-2); }
+.mf .st-visa__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 13px; color: var(--ink-3); }
+
+.mf .st-routes { display: grid; gap: 10px; margin-top: 12px; }
+.mf .st-route { display: grid; gap: 4px; padding: 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; }
+.mf .st-route:hover { border-color: #c9c5e2; }
+.mf .st-route__where { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--violet); }
+.mf .st-route b { font-size: 16px; }
+.mf .st-route > span:last-child { font-size: 14px; color: var(--ink-2); }
+
+.mf .st-scam { display: flex; gap: 12px; margin-top: 34px; padding: 16px; background: var(--amber-bg); border-radius: 8px; color: var(--amber); }
+.mf .st-scam svg { flex: none; }
+.mf .st-scam strong { display: block; color: var(--ink); margin-bottom: 6px; }
+.mf .st-scam ul { display: grid; gap: 5px; color: var(--ink-2); font-size: 15px; }
+.mf .st-scam li::before { content: "– "; }
+
+/* ── News ──────────────────────────────── */
+.mf .st-newslist { margin-top: 10px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mf .st-news { display: grid; gap: 3px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.mf .st-news:last-child { border-bottom: 0; }
+.mf .st-news:hover { background: #fbfaff; }
+.mf .st-news__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; color: var(--ink-3); }
+.mf .st-news__meta b { font-weight: 700; color: var(--ink-2); }
+.mf .st-news__topic { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--violet); }
+.mf .st-news__head { font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.mf .st-day { margin-top: 22px; }
+.mf .st-day__label { font-family: var(--mono) !important; font-size: 12px !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.mf .st-promo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 14px; background: var(--lilac); border-radius: 8px; color: var(--ink); }
+.mf .st-promo b { display: block; font-size: 16px; }
+.mf .st-promo span { font-size: 14px; color: var(--ink-2); }
+
+/* ── Rankings ──────────────────────────── */
+.mf .st-tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--ink); color: #fff; border-radius: 8px; padding: 16px 4px; }
+.mf .st-tally div { padding: 0 10px; border-left: 1px dashed rgba(255, 255, 255, 0.3); }
+.mf .st-tally div:first-child { border-left: 0; }
+.mf .st-tally b { display: block; font-family: var(--mono); font-size: clamp(22px, 7vw, 34px); }
+.mf .st-tally span { display: block; font-size: 12px; line-height: 1.35; color: #d9d6ee; }
+
+.mf .st-table { margin-top: 12px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mf .st-table__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.mf .st-table__row:last-child { border-bottom: 0; }
+.mf .st-table__row span { font-weight: 600; min-width: 0; }
+.mf .st-table__row i { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: var(--green); }
+.mf .st-table__row b { flex: none; font-family: var(--mono); font-size: 14px; }
+.mf .st-table__row--head { padding-block: 8px; background: var(--paper); font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
+.mf .st-table__row--head span { font-weight: 500; }
+
+.mf .st-sw p { font-size: 15px; color: var(--ink-2); }
+.mf .st-sw__up, .mf .st-sw__down { display: inline-block; margin-right: 7px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.mf .st-sw__up { color: var(--green); }
+.mf .st-sw__down { color: var(--amber); }
+
+.mf .st-notes { display: grid; gap: 10px; margin-top: 12px; counter-reset: note; }
+.mf .st-notes li { counter-increment: note; display: flex; gap: 10px; color: var(--ink-2); }
+.mf .st-notes li::before { content: counter(note); flex: none; display: grid; place-items: center; width: 24px; height: 24px; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; background: var(--violet); border-radius: 50%; }
+
+.mf .st-dest { display: grid; gap: 10px; margin-top: 12px; }
+.mf .st-dest__item { display: grid; gap: 8px; padding: 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; }
+.mf .st-dest__item header { display: flex; align-items: center; gap: 10px; }
+.mf .st-dest__item h3 { flex: 1; font-family: var(--body); font-size: 17px; font-weight: 700; letter-spacing: 0; }
+.mf .st-dest__item p { font-size: 15px; color: var(--ink-2); }
+.mf .st-cost { font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; }
+.mf .st-cost--low { background: var(--green-bg); color: var(--green); }
+.mf .st-cost--medium { background: #e6edff; color: var(--blue); }
+.mf .st-cost--high { background: var(--amber-bg); color: var(--amber); }
+
+.mf .st-guide { margin-top: 12px; border-top: 1px solid var(--line); }
+.mf .st-guide div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.mf .st-guide dt { font-weight: 700; }
+.mf .st-guide dd { color: var(--ink-2); font-size: 15px; }
+
+/* ── Doors (Study overview and the Memotify landing page) ─── */
+.mf .st-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.mf .st-door { display: grid; align-content: start; gap: 6px; padding: 14px 13px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.mf .st-door:hover { border-color: var(--violet); }
+.mf .st-door__top { display: flex; align-items: center; gap: 7px; }
+.mf .st-door__top svg:first-child { color: var(--violet); flex: none; }
+.mf .st-door__top b { flex: 1; font-size: 15px; line-height: 1.2; }
+.mf .st-door__go { color: var(--ink-3); flex: none; }
+.mf .st-door__fig { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1; }
+.mf .st-door__fig small { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; }
+.mf .st-door__fig--word { font-size: 18px; padding-bottom: 16px; }
+.mf .st-door__line { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.mf .st-door__line.is-warn { color: var(--red); font-weight: 600; }
+
+/* ── Tracker: saved deadlines ──────────── */
+.mf .st-saved { margin-top: 14px; padding: 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; }
+.mf .st-saved h2 { display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 700; }
+.mf .st-saved > p { margin-top: 4px; font-size: 14px; color: var(--ink-2); }
+.mf .st-saved ul { margin-top: 10px; }
+.mf .st-saved li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.mf .st-saved__body { flex: 1; min-width: 0; }
+.mf .st-saved__body a { display: block; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.mf .st-saved__body span { font-size: 13px; color: var(--ink-3); }
+.mf .st-saved__x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; color: var(--ink-3); border-radius: 6px; }
+.mf .st-saved__x:hover { background: var(--paper); color: var(--red); }
+
+@media (min-width: 720px) {
+  .mf .st-head__in { padding-top: 36px; padding-bottom: 24px; }
+  .mf .st-cards, .mf .st-routes, .mf .st-dest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mf .st-doors { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .mf .st-door { padding: 18px 16px; }
+  .mf .st-guide { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  .mf .st-row__main { padding: 16px 18px 15px; gap: 16px; }
+  .mf .st-row__more { padding: 0 18px 18px 98px; }
+  .mf .st-stub { width: 66px; }
+  .mf .st-visas { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .mf .st-sect--paper { margin-inline: 0; border: 1px solid var(--line); border-radius: 8px; padding: 24px 28px; }
+  .mf .st-tally { padding: 22px 8px; }
+  .mf .st-tally div { padding: 0 20px; }
+  .mf .st-tally span { font-size: 14px; }
+}
+
+@media (min-width: 1024px) {
+  .mf .st-cards--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mf .st-dest { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mf .st-routes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf .st-row__caret, .mf .st-visa__caret { transition: none; }
+}
