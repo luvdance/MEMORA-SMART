@@ -38,6 +38,8 @@ const FinalExam = lazyPage(() => import("./academy/pages/FinalExam"));
 const TypingDojo = lazyPage(() => import("./academy/pages/TypingDojo"));
 // Nobody on the CV Builder should pay for Memotify's bundle.
 const MemotifyApp = lazyPage(() => import("./memotify/MemotifyApp"));
+// Memora Pixels, the AI video studio. Its own chunk, like Memotify.
+const PixelsApp = lazyPage(() => import("./pixels/PixelsApp"));
 
 function App() {
   return (
@@ -77,6 +79,8 @@ function App() {
           </Suspense>
         }
       />
+
+      <Route path="/pixels/*" element={<PixelsApp />} />
 
       {/* ── Memora Smart Academy ──
           Public landing, then everything behind AcademyRoute, which also

@@ -78,6 +78,14 @@ export const ROUTE_META = {
     type: "website",
   },
 
+  /* ── Memora Pixels ──────────────────────────────────────────────── */
+  "/pixels": {
+    title: "Memora Pixels — AI Video Studio with Script Writing",
+    description:
+      "Turn an idea into a script, a storyboard and a finished video. Test in cheap drafts, finish in HD, and pay in naira.",
+    type: "website",
+  },
+
   /* ── Memotify ─────────────────────────────────────────────────────── */
   "/memotify": {
     title: "Memotify — Jobs, Scholarships, Admissions and Visas for Nigerians",

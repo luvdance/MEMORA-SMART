@@ -46,6 +46,7 @@ export function appForPath(path) {
   if (/^\/(cv-builder|cv\/|dashboard\/cv-builder|dashboard\/my-works|ats-check)/.test(path)) return "cv-builder";
   if (path.startsWith("/academy")) return "academy";
   if (path.startsWith("/memotify")) return "memotify";
+  if (path.startsWith("/pixels")) return "pixels";
   if (/^\/(projectpilot|dashboard\/project-formatter)/.test(path)) return "projectpilot";
   if (path.startsWith("/library")) return "library";
   if (path.startsWith("/dashboard")) return "dashboard";
@@ -56,6 +57,7 @@ export const APP_NAMES = {
   "cv-builder": "CV Builder",
   academy: "Academy",
   memotify: "Memotify",
+  pixels: "Memora Pixels",
   projectpilot: "ProjectPilot",
   library: "Library",
   dashboard: "Dashboard",

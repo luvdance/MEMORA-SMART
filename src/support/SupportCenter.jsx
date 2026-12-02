@@ -10,7 +10,8 @@ import { supportApi, onOpenSupport, appForPath, CATEGORIES, timeAgo } from "./su
 import "./support.css";
 
 // Editors, lessons and exams: the launcher would cover controls there.
-const NO_LAUNCHER = /^\/(admin|cv\/|dashboard\/cv-builder|academy\/learn\/|academy\/exam|academy\/typing)/;
+// Memora Pixels has a tab bar at the thumb and its own Help entry.
+const NO_LAUNCHER = /^\/(admin|cv\/|dashboard\/cv-builder|academy\/learn\/|academy\/exam|academy\/typing|pixels)/;
 
 const EMPTY_FORM = { name: "", email: "", category: "question", subject: "", message: "", website: "" };
 
