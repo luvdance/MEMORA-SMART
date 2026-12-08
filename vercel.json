@@ -84,14 +84,6 @@
       "destination": "/api/cv?action=requery"
     },
     {
-      "source": "/api/project-formatter/classify",
-      "destination": "/api/project-formatter/ai?action=classify"
-    },
-    {
-      "source": "/api/project-formatter/generate-content",
-      "destination": "/api/project-formatter/ai?action=generate-content"
-    },
-    {
       "source": "/cv-builder",
       "destination": "/cv-builder/index.html"
     },

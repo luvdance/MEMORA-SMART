@@ -1,215 +1,179 @@
-import React from 'react';
-import './PilotLandingPage.css';
-import landingPhoto from '../assets/landing image.jpg';
+import { Link } from "react-router-dom";
+import useSEO from "../hooks/useSEO";
+import routeMeta from "../seo/routeMeta";
+import "./PilotLandingPage.css";
 
-export default function PilotLandingPage({ onGetStarted }) {
+const APP = "/dashboard/project-formatter";
+
+const STEPS = [
+  {
+    n: "1",
+    title: "Open your .docx",
+    text: "Drop in the Word file of your project. It is read in your browser and never uploaded.",
+  },
+  {
+    n: "2",
+    title: "Check the rules",
+    text: "Start from your department's usual style, then change the font, spacing, margins or numbering to match your handbook.",
+  },
+  {
+    n: "3",
+    title: "Download and update",
+    text: "Download the formatted Word file. When Word asks to update fields, choose Yes, and the contents pages fill in.",
+  },
+];
+
+const WORK = [
+  ["Chapters and headings", "Finds CHAPTER ONE, its title and numbered headings such as 2.3.1, and gives each level one consistent style."],
+  ["Preliminary pages", "Recognises the title page, declaration, certification, dedication, acknowledgement and abstract."],
+  ["Page numbers", "Roman numerals for the preliminary pages, 1, 2, 3 from Chapter One, and no number on the title page."],
+  ["Table of contents", "Builds a real Word contents field, plus lists of tables and figures from your captions."],
+  ["Tables and figures", "Centres them, fits them inside the margins and keeps each caption on the same page as its table."],
+  ["References", "Sets a hanging indent, sorts the list and flags entries with no year or a duplicate."],
+  ["Page breaks", "Starts each chapter on a new page and keeps a heading with the paragraph after it."],
+  ["Clean-up", "Removes stray blank lines, double spaces, coloured text and mixed fonts."],
+];
+
+const CHECKS = [
+  "Chapters out of order",
+  "A heading number skipped or used twice",
+  "Table and figure captions out of sequence",
+  "A heading left alone at the bottom of a page",
+  "Blank or nearly empty pages",
+  "References with no year, or listed twice",
+];
+
+export default function PilotLandingPage() {
+  useSEO(routeMeta["/projectpilot"]);
+
   return (
-    <div className="pf-landing">
-      {/* Navigation Header */}
-      <header className="pf-landing__nav">
-        <div className="pf-landing__nav-container">
-          <div className="pf-header__badge">
-            <div className="pf-brand-mark">
-              <i className="fa-solid fa-file-circle-check" />
-            </div>
-            <div>
-              <strong>ProjectPilot</strong>
-              <span>by Memora Smart</span>
-            </div>
-          </div>
-
-          <nav className="pf-landing__menu">
-            <a href="#features">Features</a>
-            <a href="#workflow">How It Works</a>
-            <a href="#testimonials">Testimonials</a>
+    <div className="pl">
+      <header className="pl-nav">
+        <div className="pl-wrap pl-nav__inner">
+          <Link to="/projectpilot" className="pl-brand">
+            <span className="pl-brand__mark" aria-hidden="true">¶</span>
+            <span>
+              <strong>Project Pilot</strong>
+              <small>by Memora Smart</small>
+            </span>
+          </Link>
+          <nav className="pl-nav__links">
+            <a href="#how">How it works</a>
+            <a href="#what">What it formats</a>
+            <a href="#checks">Checks</a>
           </nav>
-
-          <button className="pf-primary-button" onClick={onGetStarted}>
-            Launch App
-            <i className="fa-solid fa-arrow-right" />
-          </button>
+          <Link to={APP} className="pl-btn pl-btn--primary">Open the formatter</Link>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="pf-landing__hero">
-        <div className="pf-landing__hero-content">
-          <div className="pf-eyebrow">
-            <span className="pf-eyebrow__icon">
-              <i className="fa-solid fa-wand-magic-sparkles" />
-            </span>
-            AI-POWERED ACADEMIC FORMATTING
-          </div>
-
-          <h1>
-            Transform Messy Papers Into
-            <span> Flawless Academic Works</span>
-          </h1>
-
-          <p>
-            ProjectPilot scans, structures, and formats your academic research, 
-            dissertations, and projects automatically. Say goodbye to manual styling 
-            headaches and focus on what matters most—your research.
-          </p>
-
-          <div className="pf-landing__hero-actions">
-            <button className="pf-primary-button pf-primary-button--lg" onClick={onGetStarted}>
-              <i className="fa-solid fa-cloud-arrow-up" />
-              Upload Document Now
-            </button>
-            <a href="#workflow" className="pf-secondary-button">
-              See How It Works
-            </a>
-          </div>
-
-          <div className="pf-landing__trust-badge">
-            <i className="fa-solid fa-shield-halved" />
-            <span>Trusted by thousands of researchers & students worldwide</span>
-          </div>
-        </div>
-
-        <div className="pf-landing__hero-preview">
-          <div className="pf-landing__preview-card">
-            <img 
-              src={landingPhoto} 
-              alt="ProjectPilot Dashboard Preview" 
-              className="pf-hero-image" 
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Feature Grid */}
-      <section id="features" className="pf-landing__features">
-        <div className="pf-landing__section-header">
-          <span className="pf-eyebrow">SMART AUTOMATION</span>
-          <h2>Designed for Seamless Formatting</h2>
-          <p>Engineered to handle complex document elements with precision</p>
-        </div>
-
-        <div className="pf-landing__feature-grid">
-          <div className="pf-capabilities">
-            <div className="pf-capability__icon">
-              <i className="fa-solid fa-book-open" />
-            </div>
-            <h3>Chapter & Heading Detection</h3>
-            <p>Automatically organizes chapters, primary headings, and sub-sections accurately.</p>
-          </div>
-
-          <div className="pf-capabilities">
-            <div className="pf-capability__icon">
-              <i className="fa-solid fa-table" />
-            </div>
-            <h3>Tables & Captions</h3>
-            <p>Identifies and standardizes academic table formats, figure captions, and plates.</p>
-          </div>
-
-          <div className="pf-capabilities">
-            <div className="pf-capability__icon">
-              <i className="fa-solid fa-quote-left" />
-            </div>
-            <h3>Reference Structuring</h3>
-            <p>Detects citation lists and formats references according to academic guidelines.</p>
-          </div>
-
-          <div className="pf-capabilities">
-            <div className="pf-capability__icon">
-              <i className="fa-solid fa-wand-magic-sparkles" />
-            </div>
-            <h3>One-Click Styling</h3>
-            <p>Applies clean typography, correct line spacing, and margin rules instantly.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Workflow Step Showcase */}
-      <section id="workflow" className="pf-landing__workflow-section">
-        <div className="pf-landing__section-header">
-          <span className="pf-eyebrow">4 SIMPLE STEPS</span>
-          <h2>How ProjectPilot Works</h2>
-        </div>
-
-        <div className="pf-workflow">
-          <div className="pf-workflow__line" />
-
-          <div className="pf-workflow-step is-active">
-            <div className="pf-workflow-step__number">
-              <i className="fa-solid fa-cloud-arrow-up" />
-            </div>
+      <main>
+        <section className="pl-hero">
+          <div className="pl-wrap pl-hero__grid">
             <div>
-              <strong>1. Upload</strong>
-              <span>Drop your .DOCX paper</span>
+              <p className="pl-kicker">For final-year projects, theses and long reports</p>
+              <h1>Format your project the way your department expects.</h1>
+              <p className="pl-lead">
+                Project Pilot reads your Word document, works out its chapters, headings,
+                tables and references, and applies one consistent set of rules to every page.
+                A 150-page project takes a few seconds.
+              </p>
+              <div className="pl-hero__actions">
+                <Link to={APP} className="pl-btn pl-btn--primary pl-btn--lg">Format a document</Link>
+                <a href="#how" className="pl-btn pl-btn--ghost pl-btn--lg">See how it works</a>
+              </div>
+              <p className="pl-note">Works with .docx files. Your file stays on your device.</p>
             </div>
-          </div>
 
-          <div className="pf-workflow-step is-active">
-            <div className="pf-workflow-step__number">
-              <i className="fa-solid fa-brain" />
-            </div>
-            <div>
-              <strong>2. Analyze</strong>
-              <span>AI scans layout structure</span>
-            </div>
+            <figure className="pl-sheet" aria-label="Example of a formatted chapter page">
+              <div className="pl-sheet__page">
+                <p className="pl-sheet__chapter">CHAPTER ONE</p>
+                <p className="pl-sheet__title">INTRODUCTION</p>
+                <p className="pl-sheet__h">1.1&nbsp;&nbsp;Background to the Study</p>
+                <span className="pl-sheet__line" />
+                <span className="pl-sheet__line" />
+                <span className="pl-sheet__line" />
+                <span className="pl-sheet__line pl-sheet__line--short" />
+                <p className="pl-sheet__h">1.2&nbsp;&nbsp;Statement of the Problem</p>
+                <span className="pl-sheet__line" />
+                <span className="pl-sheet__line" />
+                <span className="pl-sheet__line pl-sheet__line--mid" />
+                <p className="pl-sheet__num">1</p>
+              </div>
+              <figcaption>
+                <span>Times New Roman 12</span>
+                <span>1.5 line spacing</span>
+                <span>Left margin 1.5″</span>
+              </figcaption>
+            </figure>
           </div>
+        </section>
 
-          <div className="pf-workflow-step is-active">
-            <div className="pf-workflow-step__number">
-              <i className="fa-solid fa-layer-group" />
-            </div>
-            <div>
-              <strong>3. Organize</strong>
-              <span>Apply academic styling</span>
-            </div>
+        <section id="how" className="pl-section">
+          <div className="pl-wrap">
+            <h2>How it works</h2>
+            <ol className="pl-steps">
+              {STEPS.map((s) => (
+                <li key={s.n}>
+                  <span className="pl-steps__n">{s.n}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                </li>
+              ))}
+            </ol>
           </div>
+        </section>
 
-          <div className="pf-workflow-step is-active">
-            <div className="pf-workflow-step__number">
-              <i className="fa-solid fa-circle-check" />
-            </div>
-            <div>
-              <strong>4. Finalize</strong>
-              <span>Download polished file</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Visual Showcase Section */}
-      <section className="pf-landing__showcase">
-        <div className="pf-landing__showcase-card">
-          <div className="pf-landing__showcase-text">
-            <h2>Before and After, Powered by AI</h2>
-            <p>
-              Turn disorganized drafts with irregular spacing and broken headers 
-              into publication-ready academic documents within seconds.
+        <section id="what" className="pl-section pl-section--alt">
+          <div className="pl-wrap">
+            <h2>What it formats</h2>
+            <p className="pl-section__lead">
+              The formatter follows rules, not guesses. When it is unsure what a line is,
+              it marks it for you to check, and you can correct it with one click.
             </p>
-            <button className="pf-primary-button" onClick={onGetStarted}>
-              Try It Now
-            </button>
+            <dl className="pl-grid">
+              {WORK.map(([title, text]) => (
+                <div key={title}>
+                  <dt>{title}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div className="pf-landing__showcase-visual">
-            {/* Asset Placeholder for Before/After Comparison */}
-            <div className="pf-asset-placeholder">
-              <i className="fa-solid fa-file-pdf" />
-              <span>[ Before / After Formatting Comparison Image Asset ]</span>
+        </section>
+
+        <section id="checks" className="pl-section">
+          <div className="pl-wrap pl-checks">
+            <div>
+              <h2>Checks before you print</h2>
+              <p className="pl-section__lead">
+                After formatting, Project Pilot reads the result and lists anything a
+                supervisor would notice. Each finding takes you to the page it is on.
+              </p>
             </div>
+            <ul className="pl-checklist">
+              {CHECKS.map((c) => <li key={c}>{c}</li>)}
+            </ul>
           </div>
+        </section>
+
+        <section className="pl-cta">
+          <div className="pl-wrap">
+            <h2>Ready to format your project?</h2>
+            <p>Open your Word file and see every page before you download.</p>
+            <Link to={APP} className="pl-btn pl-btn--light pl-btn--lg">Open the formatter</Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="pl-foot">
+        <div className="pl-wrap pl-foot__inner">
+          <span>© {new Date().getFullYear()} Memora Smart Technologies</span>
+          <nav>
+            <Link to="/">Home</Link>
+            <Link to="/cv-builder">CV Builder</Link>
+            <Link to="/pricing">Pricing</Link>
+          </nav>
         </div>
-      </section>
-
-      {/* CTA Footer Banner */}
-      <section className="pf-landing__cta">
-        <h2>Ready to format your paper?</h2>
-        <p>Join students and researchers using Memora Smart to save hours of manual editing.</p>
-        <button className="pf-primary-button pf-primary-button--lg" onClick={onGetStarted}>
-          Get Started For Free
-          <i className="fa-solid fa-arrow-right" />
-        </button>
-      </section>
-
-      {/* Footer */}
-      <footer className="pf-landing__footer">
-        <p>© 2026 ProjectPilot by Memora Smart. All rights reserved.</p>
       </footer>
     </div>
   );

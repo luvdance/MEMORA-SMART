@@ -1,0 +1,198 @@
+// Project Formatter engine: the whole pipeline.
+//
+//   upload -> openPackage -> extract -> analyze -> format -> layout
+//          -> fill contents page numbers -> validate -> save
+//
+// Pure JavaScript with no network calls: it runs in a Web Worker in the
+// browser (the document never leaves the device) and in Node for tests.
+
+import { openPackage, Session } from "./package.js";
+import { readStyles, extractBlocks } from "./extract.js";
+import { analyze, ROLES } from "./analyze.js";
+import { formatDocument } from "./format.js";
+import { layoutDocument } from "./layout.js";
+import { validate } from "./validate.js";
+import { DEFAULT_PROFILE } from "./profiles.js";
+
+export { openPackage, ROLES };
+export { PRESETS, DEFAULT_PROFILE, getPreset, merge, setPath, getPath, FONTS } from "./profiles.js";
+export { ASSIGNABLE_ROLES } from "./analyze.js";
+
+function extract(session) {
+  const styles = readStyles(session.xml("word/styles.xml"));
+  const document = session.xml("word/document.xml");
+  return { styles, ...extractBlocks(document, styles) };
+}
+
+/** Structure map only (no formatting). */
+export function analyzePackage(pkg, overrides = {}) {
+  const session = new Session(pkg);
+  const extracted = extract(session);
+  return analyze(extracted.blocks, overrides);
+}
+
+/**
+ * Format a package with a profile.
+ * options.media(rId) -> preview image URL (browser only).
+ * Returns { analysis, report, preview, stats, session }.
+ */
+export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, options = {}) {
+  const t0 = now();
+  const session = new Session(pkg);
+  const extracted = extract(session);
+  const analysis = analyze(extracted.blocks, overrides);
+  const t1 = now();
+
+  const formatted = formatDocument(session, extracted, analysis, profile);
+  const t2 = now();
+
+  // A provisional number holds the width of each contents page number while
+  // the pages are measured; the real label goes in after layout.
+  const lists = formatted.toc.lists || [];
+  for (const list of lists) {
+    for (const e of list.entries || []) if (e.pageNode && !e.pageNode.textContent) e.pageNode.textContent = "00";
+  }
+
+  const media = options.media ? (rId) => options.media(rId, session) : null;
+  const layout = layoutDocument(extracted.body, {
+    stylesDoc: session.xml("word/styles.xml"),
+    numberingDoc: session.xml("word/numbering.xml"),
+    roleOf: formatted.roleOf,
+    media,
+  });
+
+  // Estimated page numbers into the contents page and lists. Word replaces
+  // them with exact numbers when it updates the field.
+  const tocLabels = new Map(); // contents paragraph -> its page label, for the preview
+  for (const list of lists) {
+    for (const e of list.entries || []) {
+      if (!e.pageNode) continue;
+      const pageIndex = layout.nodePage.get(e.node);
+      const label = pageIndex != null ? layout.pages[pageIndex].label : "";
+      e.pageNode.textContent = label;
+      let para = e.pageNode.parentNode;
+      while (para && para.localName !== "p") para = para.parentNode;
+      if (para) tocLabels.set(para, label);
+    }
+  }
+  const t3 = now();
+
+  const findings = validate({
+    items: analysis.items,
+    blocks: extracted.blocks,
+    removed: formatted.removed,
+    layout,
+    body: extracted.body,
+    profile,
+  });
+
+  const report = [...formatted.report, ...findings];
+  const prelimPages = layout.pages.filter((p) => p.section.fmt === "lowerRoman").length;
+  return {
+    analysis,
+    report,
+    preview: options.preview === false ? null : previewModel(layout, profile, analysis, tocLabels),
+    stats: {
+      ...analysis.stats,
+      pages: layout.pages.length,
+      prelimPages,
+      issues: findings.filter((f) => f.type === "warning").length,
+      fixes: formatted.report.filter((f) => f.type === "fixed").length,
+      timings: { analyze: t1 - t0, format: t2 - t1, layout: t3 - t2 },
+    },
+    session,
+  };
+}
+
+/** Convenience for one-shot use (tests, scripts). */
+export async function formatDocx(data, profile = DEFAULT_PROFILE, overrides = {}) {
+  const pkg = await openPackage(data);
+  const result = formatPackage(pkg, profile, overrides, { preview: false });
+  const bytes = await result.session.save();
+  return { ...result, bytes };
+}
+
+function now() {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+// ---------------------------------------------------------------------------
+// Preview model: plain data the page view draws. Points throughout.
+// ---------------------------------------------------------------------------
+
+function lineOut(l) {
+  return {
+    h: round(l.height),
+    w: round(l.width),
+    last: !!(l.last || l.lineBreak || l.pageBreakAfter),
+    s: l.segs.map((s) =>
+      s.img
+        ? { img: { w: round(s.img.w), h: round(s.img.h), src: s.img.src || null } }
+        : { t: s.t, b: s.b ? 1 : 0, i: s.i ? 1 : 0, u: s.u ? 1 : 0, sup: s.sup ? 1 : 0, sub: s.sub ? 1 : 0, z: s.size, tab: s.tab ? round(s.tabW || 0) : undefined },
+    ),
+  };
+}
+
+const round = (n) => Math.round(n * 10) / 10;
+
+// Put the real page label in place of the provisional one on a contents line.
+function withTocLabel(item, it, lines, tocLabels) {
+  if (!tocLabels.has(item.node) || it.to !== item.lines.length || !lines.length) return lines;
+  const segs = lines[lines.length - 1].s;
+  const last = segs[segs.length - 1];
+  if (last && last.t != null && last.tab == null) last.t = tocLabels.get(item.node);
+  return lines;
+}
+
+function previewModel(layout, profile, analysis, tocLabels = new Map()) {
+  const pos = profile.pageNumbers.position;
+  return {
+    font: profile.text.font,
+    numberPosition: profile.pageNumbers.enabled === false ? null : pos,
+    pages: layout.pages.map((pg) => ({
+      w: round(pg.w),
+      h: round(pg.h),
+      m: { t: round(pg.margins.top), b: round(pg.margins.bottom), l: round(pg.margins.left), r: round(pg.margins.right) },
+      label: pg.showNumber ? pg.label : null,
+      items: pg.items.map((it) => {
+        const item = it.item;
+        if (item.kind === "table") {
+          const rowIdx = [...(it.repeatHeader || []), ...it.rows];
+          return {
+            k: "t",
+            y: round(it.y),
+            jc: item.jc,
+            w: round(item.width),
+            id: item.blockId,
+            rows: rowIdx.map((r) => {
+              const row = item.rows[r];
+              return {
+                h: round(row.height),
+                hd: row.header ? 1 : 0,
+                c: row.cells.map((c) => ({
+                  w: round(c.w),
+                  sh: c.shaded ? 1 : 0,
+                  p: c.paras.filter((p) => !p.nested).map((p) => ({ a: p.align, b: round(p.props.before), l: p.lines.map(lineOut) })),
+                })),
+              };
+            }),
+          };
+        }
+        const pr = item.props;
+        return {
+          k: "p",
+          y: round(it.y),
+          id: item.blockId,
+          r: item.role,
+          a: item.align,
+          li: round(pr.left),
+          ri: round(pr.right),
+          fi: it.from === 0 ? round(pr.firstLine) : 0,
+          cont: it.from > 0 ? 1 : 0,
+          l: withTocLabel(item, it, item.lines.slice(it.from, it.to).map(lineOut), tocLabels),
+          low: item.blockId != null && analysis.items[item.blockId]?.confidence < 0.75 ? 1 : 0,
+        };
+      }),
+    })),
+  };
+}

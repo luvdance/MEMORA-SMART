@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Overview from "./dashboard/Overview";
 import Profile from "./dashboard/Profile";
@@ -5,7 +6,10 @@ import CVBuilder from "./CVBuilder";
 import DashboardLayout from "../components/DashboardLayout";
 import MyWorks from "./dashboard/MyWorks";
 import Payments from "./dashboard/Payments";
-import ProjectFormatter from "./dashboard/ProjectFormatter";
+import lazyPage from "../utils/lazyPage";
+
+// The formatter engine is large: load it only when someone opens the app.
+const FormatterApp = lazyPage(() => import("../project-formatter/app/FormatterApp.jsx"));
 
 
 
@@ -29,7 +33,7 @@ export default function Dashboard() {
       <Route path="my-works" element={<MyWorks />} />
       <Route path="profile" element={<Profile />} />
       <Route path="cv-builder" element={<CVBuilder />} />
-      <Route path="project-formatter" element={<ProjectFormatter />} />
+      <Route path="project-formatter" element={<Suspense fallback={null}><FormatterApp /></Suspense>} />
       <Route path="web-builder" element={<ComingSoon name="Website Builder" />} />
       <Route path="app-builder" element={<ComingSoon name="Mobile App Builder" />} />
       {/* Data Analysis is now a course inside the Academy, not a standalone

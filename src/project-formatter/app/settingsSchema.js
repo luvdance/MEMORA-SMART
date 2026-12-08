@@ -1,0 +1,97 @@
+// The settings panel, as data. Each control edits one path of the profile.
+
+import { FONTS } from "../engine/profiles.js";
+
+const inches = (values) => values.map((v) => ({ value: v, label: `${v}″` }));
+
+export const SETTINGS = [
+  {
+    id: "page",
+    title: "Page",
+    controls: [
+      { path: "page.size", label: "Paper", type: "segmented", options: [{ value: "A4", label: "A4" }, { value: "Letter", label: "Letter" }] },
+      { path: "page.margins.left", label: "Left margin", type: "select", options: inches([1, 1.25, 1.5, 1.75]) },
+      { path: "page.margins.right", label: "Right margin", type: "select", options: inches([0.75, 1, 1.25]) },
+      { path: "page.margins.top", label: "Top margin", type: "select", options: inches([0.75, 1, 1.25, 1.5]) },
+      { path: "page.margins.bottom", label: "Bottom margin", type: "select", options: inches([0.75, 1, 1.25, 1.5]) },
+    ],
+  },
+  {
+    id: "text",
+    title: "Body text",
+    controls: [
+      { path: "text.font", label: "Font", type: "select", options: FONTS.map((f) => ({ value: f, label: f })) },
+      { path: "text.size", label: "Size", type: "select", options: [10, 11, 12, 13, 14].map((v) => ({ value: v, label: `${v} pt` })) },
+      { path: "text.lineSpacing", label: "Line spacing", type: "segmented", options: [{ value: 1, label: "1.0" }, { value: 1.15, label: "1.15" }, { value: 1.5, label: "1.5" }, { value: 2, label: "2.0" }] },
+      { path: "text.align", label: "Alignment", type: "segmented", options: [{ value: "justify", label: "Justified" }, { value: "left", label: "Left" }] },
+      { path: "text.firstLineIndent", label: "First-line indent", type: "segmented", options: [{ value: 0, label: "None" }, { value: 0.5, label: "0.5″" }] },
+      { path: "text.spaceAfter", label: "Space after paragraph", type: "select", options: [0, 6, 10, 12, 18].map((v) => ({ value: v, label: `${v} pt` })) },
+    ],
+  },
+  {
+    id: "headings",
+    title: "Headings",
+    controls: [
+      { path: "headings.chapter.size", label: "Chapter heading size", type: "select", options: [12, 14, 16].map((v) => ({ value: v, label: `${v} pt` })) },
+      { path: "headings.chapter.case", label: "Chapter heading case", type: "segmented", options: [{ value: "upper", label: "CAPITALS" }, { value: "keep", label: "As typed" }] },
+      { path: "headings.chapterNewPage", label: "Start each chapter on a new page", type: "toggle" },
+      { path: "headings.joinChapterTitle", label: "Join chapter number and title", hint: "One heading: CHAPTER ONE above INTRODUCTION", type: "toggle" },
+      { path: "headings.h1.align", label: "Section headings (1.1)", type: "segmented", options: [{ value: "left", label: "Left" }, { value: "center", label: "Centred" }] },
+      { path: "headings.h1.case", label: "Section heading case", type: "segmented", options: [{ value: "keep", label: "As typed" }, { value: "title", label: "Title Case" }, { value: "upper", label: "CAPS" }] },
+      { path: "headings.h3.italic", label: "Italic for 1.1.1.1 headings", type: "toggle" },
+    ],
+  },
+  {
+    id: "numbers",
+    title: "Page numbers",
+    controls: [
+      { path: "pageNumbers.enabled", label: "Add page numbers", type: "toggle" },
+      { path: "pageNumbers.position", label: "Position", type: "select", options: [{ value: "bottom-center", label: "Bottom, centre" }, { value: "bottom-right", label: "Bottom, right" }, { value: "top-right", label: "Top, right" }, { value: "top-center", label: "Top, centre" }] },
+      { path: "pageNumbers.prelimRoman", label: "Roman numerals before Chapter One", hint: "i, ii, iii … then 1, 2, 3", type: "toggle" },
+      { path: "pageNumbers.hideOnTitle", label: "No number on the title page", type: "toggle" },
+    ],
+  },
+  {
+    id: "contents",
+    title: "Contents and lists",
+    controls: [
+      { path: "contents.toc", label: "Table of contents", type: "toggle" },
+      { path: "contents.depth", label: "Heading levels in contents", type: "segmented", options: [{ value: 2, label: "To 1.1" }, { value: 3, label: "To 1.1.1" }] },
+      { path: "contents.listOfTables", label: "List of tables", type: "toggle" },
+      { path: "contents.listOfFigures", label: "List of figures", type: "toggle" },
+    ],
+  },
+  {
+    id: "tables",
+    title: "Tables and figures",
+    controls: [
+      { path: "tables.center", label: "Centre tables", type: "toggle" },
+      { path: "tables.fitWidth", label: "Fit wide tables to the page", type: "toggle" },
+      { path: "tables.repeatHeader", label: "Repeat header row on each page", type: "toggle" },
+      { path: "tables.fontSize", label: "Table text size", type: "select", options: [10, 11, 12].map((v) => ({ value: v, label: `${v} pt` })) },
+      { path: "tables.borders", label: "Table borders", type: "segmented", options: [{ value: "keep", label: "Keep mine" }, { value: "grid", label: "Full grid" }] },
+      { path: "figures.fitWidth", label: "Shrink pictures that overflow", type: "toggle" },
+      { path: "captions.align", label: "Captions", type: "segmented", options: [{ value: "center", label: "Centred" }, { value: "left", label: "Left" }] },
+      { path: "captions.bold", label: "Bold captions", type: "toggle" },
+    ],
+  },
+  {
+    id: "references",
+    title: "References",
+    controls: [
+      { path: "references.hangingIndent", label: "Hanging indent", type: "segmented", options: [{ value: 0.5, label: "0.5″" }, { value: 0, label: "None" }] },
+      { path: "references.lineSpacing", label: "Line spacing", type: "segmented", options: [{ value: 1, label: "1.0" }, { value: 1.5, label: "1.5" }, { value: 2, label: "2.0" }] },
+      { path: "references.sort", label: "Sort A to Z", type: "toggle" },
+    ],
+  },
+  {
+    id: "cleanup",
+    title: "Clean-up",
+    controls: [
+      { path: "cleanup.blankLines", label: "Remove blank lines used for spacing", type: "toggle" },
+      { path: "cleanup.manualBreaks", label: "Remove page breaks that cause blank pages", type: "toggle" },
+      { path: "cleanup.colours", label: "Make all text black", type: "toggle" },
+      { path: "cleanup.spaces", label: "Remove stray spaces and tabs", type: "toggle" },
+    ],
+  },
+];

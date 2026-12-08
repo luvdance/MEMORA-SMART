@@ -171,7 +171,7 @@ const PROJECTS = [
     title: "Project Pilot",
     kind: "Academic formatter",
     desc: "Turns a finished final-year project into a properly formatted document: chapters, headings, citations and the layout a department asks for.",
-    tags: ["Python", "python-docx", "Claude API", "React"],
+    tags: ["JavaScript", "Word XML", "Web Workers", "React"],
     href: `${SITE}/projectpilot`,
   },
   {
