@@ -203,7 +203,7 @@ export const ROUTE_META = {
   "/daniel-nwankwo": {
     title: "Daniel Nwankwo — Full-Stack Engineer & Founder, Memora Smart",
     description:
-      "Portfolio of Daniel Nwankwo: full-stack engineer and founder of Memora Smart Technologies. React, Node.js, PostgreSQL, AI and mobile; 12+ products shipped and 14 courses written.",
+      "Portfolio of Daniel Nwankwo: full-stack engineer and founder of Memora Smart Technologies. React, Node.js, PostgreSQL, AI and mobile. 13 products built and 19 courses written.",
     type: "profile",
   },
 };

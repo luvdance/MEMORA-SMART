@@ -1,20 +1,34 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./Portfolio.css";
-import profilePic from "../assets/profile pic2.jpg";
+import profilePic from "../assets/portfolio/profile.webp";
+import shotMemora from "../assets/portfolio/memora.webp";
+import shotMemotify from "../assets/portfolio/memotify.webp";
+import shotStudy from "../assets/portfolio/study.webp";
+import shotAcademy from "../assets/portfolio/academy.webp";
+import shotCv from "../assets/portfolio/cv.webp";
+import shotAts from "../assets/portfolio/ats.webp";
+import shotPilot from "../assets/portfolio/pilot.webp";
+import shotTyping from "../assets/portfolio/typing.webp";
+import shotPixels from "../assets/portfolio/pixels.webp";
+import shotLibrary from "../assets/portfolio/library.webp";
+import shotMercy from "../assets/portfolio/mercy.webp";
+import shotRetire from "../assets/portfolio/retire.webp";
+import shotOracle from "../assets/portfolio/oracle.webp";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Daniel Nwankwo — personal portfolio (/daniel-nwankwo)
  *
- * Everything on this page describes work that exists in this repository or
- * is live on the web. Academy figures were counted from catalog.js
- * (getAcademyStats / getCourseStats) on 2026-11-07. Update them when courses
- * open; they are hard-coded on purpose so this page does not pull every
- * course outline into its chunk.
+ * Mobile first: every rule in Portfolio.css is written for a phone, and the
+ * min-width queries add columns as space allows.
  *
- * The "illusions" are CSS: a perspective tunnel, extruded chromatic type, a
- * conic moiré ring, a scintillating grid, a 3D cube, the café wall, the
- * stepping-feet motion illusion, a Kanizsa triangle and holographic tilt
- * cards. All motion stops under prefers-reduced-motion.
+ * Everything listed here exists in this repository or is live on the web.
+ * Academy figures were counted from catalog.js (getAcademyStats and
+ * getCourseStats) on 2026-12-10: 19 open courses, 377 modules, 5,744 graded
+ * lessons. They are hard-coded so this page does not pull every course
+ * outline into its chunk. Update them when a course opens.
+ *
+ * Project images are real screenshots of the live sites (1280×800, WebP),
+ * kept in src/assets/portfolio/. Retake them when a product changes a lot.
  * ───────────────────────────────────────────────────────────────────────── */
 
 const SITE = "https://www.memorasmart.com";
@@ -23,771 +37,657 @@ const EMAIL = "danielnwankwo@memorasmart.com";
 const GITHUB_URL = "https://github.com/luvdance";
 const LINKEDIN_URL = "https://www.linkedin.com/in/daniel-nwankwo-baa26b149";
 
-const ROLES = ["platforms", "AI tools", "browser labs", "payments", "courses", "platforms"];
+const NAV = [
+  { id: "top", label: "Home" },
+  { id: "about", label: "About" },
+  { id: "work", label: "Projects" },
+  { id: "courses", label: "Courses" },
+  { id: "services", label: "Services" },
+  { id: "contact", label: "Contact" },
+];
 
 const STATS = [
-  { value: 12, suffix: "+", label: "products shipped" },
-  { value: 14, suffix: "", label: "courses authored" },
-  { value: 294, suffix: "", label: "course modules" },
-  { value: 4323, suffix: "", label: "graded learning units" },
+  { value: "13", label: "Products built" },
+  { value: "19", label: "Courses written" },
+  { value: "5,744", label: "Graded lessons" },
 ];
 
-const MARQUEE = [
-  "React 19", "Node.js", "Express", "PostgreSQL", "Python", "C++", "TypeScript",
-  "Firebase", "Claude API", "React Native", "Expo", "Vercel", "Paystack",
-  "Tailwind", "WebAssembly", "Prisma", "MySQL", "Puppeteer", "esbuild", "Vite",
-];
-
-const CUBE_FACES = [
-  { face: "front", title: "Frontend", items: ["React 19", "Vite", "Tailwind", "Web Workers"] },
-  { face: "back", title: "Backend", items: ["Node.js", "Express", "Serverless", "REST & webhooks"] },
-  { face: "right", title: "Data", items: ["PostgreSQL", "MySQL", "Firestore", "SQL & Prisma"] },
-  { face: "left", title: "Mobile", items: ["React Native", "Expo Router", "SQLite", "iOS & Android"] },
-  { face: "top", title: "AI", items: ["Claude API", "Streaming", "Prompt design", "Guardrails"] },
-  { face: "bottom", title: "Systems", items: ["C++", "Python", "Algorithms", "Security"] },
-];
-
-const SKILL_GROUPS = [
-  {
-    n: "01",
-    title: "Languages",
-    items: ["JavaScript (ES2025)", "TypeScript", "Python", "C++", "SQL", "HTML & CSS", "Bash"],
-  },
-  {
-    n: "02",
-    title: "Frontend",
-    items: ["React 19 & Hooks", "React Router", "React Query", "Tailwind CSS", "Vite & code splitting", "Responsive & accessible UI", "WebAudio & Speech APIs"],
-  },
-  {
-    n: "03",
-    title: "Backend & APIs",
-    items: ["Node.js", "Express 5", "Vercel serverless", "Auth (JWT, Firebase Auth)", "Webhooks & idempotency", "Headless Chrome PDF", "Cron jobs"],
-  },
-  {
-    n: "04",
-    title: "Data & Databases",
-    items: ["PostgreSQL 18", "MySQL 8", "Prisma ORM", "Firestore & security rules", "PGlite / WASM", "Excel, Power BI, pandas"],
-  },
-  {
-    n: "05",
-    title: "Mobile",
-    items: ["React Native", "Expo SDK & Expo Router", "Offline storage", "Notifications & permissions"],
-  },
-  {
-    n: "06",
-    title: "AI Engineering",
-    items: ["Anthropic Claude API", "Streaming (NDJSON)", "Structured outputs", "Truthfulness guards", "AI-assisted codebases"],
-  },
-  {
-    n: "07",
-    title: "Payments & Product",
-    items: ["Paystack subscriptions", "Plans & entitlements", "SEO prerendering", "PostHog analytics", "Admin tooling"],
-  },
-  {
-    n: "08",
-    title: "Quality & Tooling",
-    items: ["Differential testing", "Self-test harnesses", "esbuild bundling", "Puppeteer automation", "Git", "ESLint"],
-  },
-];
-
-const ENGINE = [
-  {
-    k: "01",
-    title: "A Node.js computer inside a browser tab",
-    text: "Students run real Express, real zod, real JWT and the real pg driver on a virtual machine with its own clock, file system and network. A differential checker runs the same project on real Node and proves the output matches.",
-  },
-  {
-    k: "02",
-    title: "PostgreSQL 18, in a Web Worker",
-    text: "Every SQL lab runs on actual PostgreSQL compiled to WebAssembly (PGlite). No fake results: the answer you see is Postgres's own, graded against a model query on the same server.",
-  },
-  {
-    k: "03",
-    title: "A practice phone with real Expo Router",
-    text: "Mobile labs boot React Native apps on a simulated device, with permissions, notifications, offline mode and SQLite. Model answers are type-checked against the real Expo SDK types.",
-  },
-  {
-    k: "04",
-    title: "An AI interview coach that listens",
-    text: "Memotify's mock interviewer streams Claude's questions over NDJSON and talks through the browser's speech APIs. The server owns the transcript, so nobody can game the count.",
-  },
-  {
-    k: "05",
-    title: "Billing that cannot double-grant",
-    text: "Paystack subscriptions and one-time plans, granted idempotently per payment reference whether the webhook, the verify call or a requery arrives first. Plan rules are one pure module shared by browser and server.",
-  },
-  {
-    k: "06",
-    title: "An 11 MB site, made light",
-    text: "Lazy routes, per-module lesson chunks, deferred analytics, stale-deploy recovery, and build-time prerendered meta so every link preview on WhatsApp and LinkedIn shows the right page.",
-  },
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "career", label: "Careers & jobs" },
+  { id: "learning", label: "Learning" },
+  { id: "ai", label: "AI products" },
+  { id: "web", label: "Websites" },
 ];
 
 const PROJECTS = [
   {
-    id: "01",
-    title: "Memora Smart Technologies",
-    kind: "SaaS platform · Founder",
-    desc: "The company I built: career tools and practical tech education for Nigerians, in one React app with serverless APIs, Firebase, Claude and Paystack.",
-    tags: ["React", "Node.js", "Vercel", "Firebase", "Claude API", "Paystack"],
-    href: SITE,
-    feature: true,
-  },
-  {
-    id: "02",
     title: "Memotify",
     kind: "Job platform",
-    desc: "Current jobs Nigerian graduates can actually take, pulled from employer boards. Skills are backed by evidence tiers, and an AI coach runs mock interviews.",
-    tags: ["React", "Node.js", "Firebase Admin", "Claude API", "Cron"],
+    cat: ["career", "ai"],
+    img: shotMemotify,
+    desc: "Current jobs Nigerian graduates can apply for, pulled daily from employer boards. Skills are backed by proof, and an AI coach runs spoken mock interviews.",
+    tags: ["React", "Node.js", "Firebase", "Claude API"],
     href: `${SITE}/memotify`,
   },
   {
-    id: "03",
     title: "Memora Smart Academy",
     kind: "Learning platform",
-    desc: "14 open courses with in-browser labs that run real code: Python, C++, SQL, Node.js, React and React Native. XP levels, graded practice, certification exams and a touch-typing dojo.",
-    tags: ["React", "WebAssembly", "PGlite", "Web Workers", "esbuild"],
+    cat: ["learning"],
+    img: shotAcademy,
+    desc: "19 courses with labs that run real code in the browser: Python, C++, PostgreSQL, Node.js, React and React Native. XP levels, graded practice and certificate exams.",
+    tags: ["React", "WebAssembly", "PGlite", "Web Workers"],
     href: `${SITE}/academy`,
-    feature: true,
   },
   {
-    id: "04",
-    title: "AI CV Builder",
+    title: "Memora CV Builder",
     kind: "Document tool",
-    desc: "Build, style and download CVs from many templates, with AI quick-edit, shareable links, admin corrections and paid plans.",
-    tags: ["React", "Puppeteer", "react-pdf", "docx", "Paystack"],
+    cat: ["career", "ai"],
+    img: shotCv,
+    desc: "Build and style a CV from many templates, edit it with AI, share a link and download a clean PDF or Word file. Paid plans run on Paystack.",
+    tags: ["React", "Puppeteer", "docx", "Paystack"],
     href: `${SITE}/cv-builder`,
   },
   {
-    id: "05",
-    title: "ATS Checker & CV Optimiser",
+    title: "Memotify Study",
+    kind: "Study abroad desk",
+    cat: ["career", "learning"],
+    img: shotStudy,
+    desc: "Open scholarships, admission windows, visa rules, education news and university rankings in one board, refreshed every day from trusted sources.",
+    tags: ["React", "Node.js", "RSS feeds", "Cron"],
+    href: `${SITE}/memotify/study`,
+  },
+  {
+    title: "ATS Checker",
     kind: "AI tool",
-    desc: "Scores a CV against applicant tracking systems and rewrites it for the job, parsing PDF and Word uploads in the browser.",
+    cat: ["career", "ai"],
+    img: shotAts,
+    desc: "Scores a CV the way applicant tracking systems read it, then rewrites it for the job. PDF and Word files are read in the browser.",
     tags: ["Claude API", "pdf.js", "mammoth", "Serverless"],
     href: `${SITE}/ats-check`,
   },
   {
-    id: "06",
+    title: "Memora Pixels",
+    kind: "AI video studio",
+    cat: ["ai"],
+    img: shotPixels,
+    desc: "Turns an idea into a script, scenes and shots, then into short AI videos. Credit-based plans priced for Nigerian creators.",
+    tags: ["React", "Seedance API", "Paystack"],
+    href: `${SITE}/pixels`,
+    status: "In development",
+  },
+  {
     title: "Project Pilot",
-    kind: "Academic formatter",
-    desc: "Turns a finished final-year project into a properly formatted document: chapters, headings, citations and the layout a department asks for.",
-    tags: ["JavaScript", "Word XML", "Web Workers", "React"],
+    kind: "Document formatter",
+    cat: ["learning"],
+    img: shotPilot,
+    desc: "Formats a final-year project in Word to a department's rules: headings, contents page, margins and page numbers. The file never leaves the device.",
+    tags: ["JavaScript", "Word XML", "Web Workers"],
     href: `${SITE}/projectpilot`,
   },
   {
-    id: "07",
     title: "Typing Dojo",
-    kind: "Game-style tutor",
-    desc: "Touch typing taught like a game: lessons for letters, symbols and code, its own XP ladder, achievements, a public leaderboard and music made with WebAudio.",
+    kind: "Typing tutor",
+    cat: ["learning"],
+    img: shotTyping,
+    desc: "Touch typing taught like a game, with lessons for letters, symbols and code, an XP ladder, achievements, a leaderboard and music made in the browser.",
     tags: ["React", "WebAudio", "Firestore"],
     href: `${SITE}/academy/typing`,
   },
   {
-    id: "08",
-    title: "Mercy's Closet Luxe",
-    kind: "E-commerce",
-    desc: "A fashion boutique storefront with a rich visual UI, a dark-mode toggle and ordering through the WhatsApp Business API.",
-    tags: ["JavaScript", "Bootstrap", "Node.js", "Firestore", "WhatsApp API"],
-    href: "https://mercyscloset.vercel.app/",
+    title: "Sports Oracle",
+    kind: "Sports analytics",
+    cat: ["ai"],
+    img: shotOracle,
+    desc: "Turns match data into football predictions and compares the model's chances with bookmaker odds to find value.",
+    tags: ["React", "Node.js", "Claude API", "Firebase"],
+    href: "https://sports-oracle-sigma.vercel.app/",
   },
   {
-    id: "09",
-    title: "Pre-Retirement Portal",
-    kind: "Finance tool",
-    desc: "Helps people plan retirement: savings calculators, progress tracking and resources for better financial decisions.",
-    tags: ["JavaScript", "Bootstrap", "Node.js", "Firebase"],
-    href: "https://pre-retirement-portal.vercel.app/",
+    title: "Memora Smart",
+    kind: "Company website",
+    cat: ["web"],
+    img: shotMemora,
+    desc: "The home of my company. One React app holds every Memora product, with shared accounts, a dashboard, billing and a help inbox.",
+    tags: ["React", "Vercel", "Firebase", "Paystack"],
+    href: SITE,
   },
   {
-    id: "10",
-    title: "Accounts & Dashboard",
-    kind: "Auth system",
-    desc: "Sign-in, protected routes and one dashboard for every Memora product, with Firestore rules that stop users granting themselves paid features.",
-    tags: ["Firebase Auth", "Firestore rules", "React"],
-    href: `${SITE}/dashboard`,
-  },
-  {
-    id: "11",
-    title: "Free Library & Guides",
-    kind: "Content platform",
+    title: "Free Library",
+    kind: "Books & guides",
+    cat: ["learning", "web"],
+    img: shotLibrary,
     desc: "Free books and career guides on Excel, remote work, AI side hustles and content creation, with paid titles sold through Paystack.",
     tags: ["React", "Paystack", "SEO"],
     href: `${SITE}/library`,
   },
   {
-    id: "12",
-    title: "Sports Oracle",
-    kind: "Analytics app",
-    desc: "Turns raw sports data into predictions and compares model probabilities with market odds to surface value.",
-    tags: ["React", "Node.js", "Claude API", "Firebase"],
-    href: "https://sports-oracle-sigma.vercel.app/",
-    feature: true,
+    title: "Mercy's Closet Luxe",
+    kind: "Online store",
+    cat: ["web"],
+    img: shotMercy,
+    desc: "A fashion boutique store with a product gallery, a dark mode and orders sent straight to the shop on WhatsApp.",
+    tags: ["JavaScript", "Bootstrap", "Firestore", "WhatsApp API"],
+    href: "https://mercyscloset.vercel.app/",
   },
+  {
+    title: "Pre-Retirement Portal",
+    kind: "Finance tool",
+    cat: ["web"],
+    img: shotRetire,
+    desc: "Helps workers plan for retirement with savings calculators, progress tracking and plain guides to better money decisions.",
+    tags: ["JavaScript", "Bootstrap", "Firebase"],
+    href: "https://pre-retirement-portal.vercel.app/",
+  },
+];
+
+/** Built and running, but not a page a visitor can open on its own. */
+const ALSO_BUILT = [
+  ["Accounts & dashboard", "One sign-in and one dashboard for every Memora product, with security rules that stop users granting themselves paid features."],
+  ["Payments & plans", "Paystack subscriptions and one-time plans, granted once per payment, whichever confirmation arrives first."],
+  ["Help & support inbox", "A help button in every app. Messages land in an admin inbox with read and resolved states."],
+  ["Admin console", "User, plan, CV and support management for the team, with daily AI allowances per user."],
 ];
 
 const COURSES = [
   ["DA-101", "Data Analysis"],
-  ["CS-101", "Cybersecurity"],
-  ["MA-101", "Mathematics"],
-  ["JS-101", "OOP with JavaScript"],
   ["PY-101", "Python Programming"],
-  ["CP-101", "C++ Programming"],
-  ["AL-101", "Design & Analysis of Algorithms"],
-  ["FX-101", "Forex Trading"],
   ["WD-101", "Responsive Web Development"],
-  ["CE-101", "Codebase Engineering"],
   ["WD-201", "React Development"],
-  ["MD-101", "Mobile App Development"],
-  ["DB-101", "Relational Databases & SQL"],
   ["BE-101", "Backend Engineering with Node.js"],
+  ["DB-101", "Relational Databases & SQL"],
+  ["MD-101", "Mobile App Development"],
+  ["ML-101", "Machine Learning & AI"],
+  ["CP-101", "C++ Programming"],
+  ["JS-101", "OOP with JavaScript"],
+  ["AL-101", "Algorithms"],
+  ["CE-101", "Codebase Engineering"],
+  ["CS-101", "Cybersecurity"],
+  ["NW-101", "Computer Networking"],
+  ["UX-101", "UI/UX Design"],
+  ["CW-101", "Content Writing & Copywriting"],
+  ["VA-101", "Virtual Assistance"],
+  ["MA-101", "Mathematics"],
+  ["FX-101", "Forex Trading"],
+];
+const COURSES_SHOWN = 8;
+
+const SERVICES = [
+  {
+    icon: "code",
+    title: "Web development",
+    text: "Fast, responsive websites and landing pages that work well on any phone.",
+  },
+  {
+    icon: "app",
+    title: "Web & mobile apps",
+    text: "Full products with accounts, dashboards, databases and payments.",
+  },
+  {
+    icon: "spark",
+    title: "AI features",
+    text: "AI writing, scoring and chat added to a product, with limits that control cost.",
+  },
+  {
+    icon: "compass",
+    title: "Technical consulting",
+    text: "Planning, code reviews and help rescuing a project that has stalled.",
+  },
 ];
 
-const STORY = [
-  {
-    n: "01",
-    title: "It started with one real problem",
-    text: "I picked up code to fix something small and practical, and never stopped. That habit of turning a messy process into something clean became the way I work.",
-  },
-  {
-    n: "02",
-    title: "Then I built a company around it",
-    text: "Memora Smart Technologies gives Nigerians the tools and skills employers expect: a CV builder, an ATS checker, a job platform and an academy. I design it, write it, ship it and keep it running.",
-  },
-  {
-    n: "03",
-    title: "I teach what I build",
-    text: "I wrote 14 courses, from Python and C++ to backend engineering and mobile apps. Every lab runs real code, which meant building the machines that run it.",
-  },
-];
+/* ── icons ─────────────────────────────────────────────────────────────── */
+
+function Icon({ name, size = 20 }) {
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  switch (name) {
+    case "arrow-ur":
+      return <svg {...p}><path d="M7 17 17 7M8 7h9v9" /></svg>;
+    case "arrow-r":
+      return <svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+    case "code":
+      return <svg {...p}><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>;
+    case "app":
+      return <svg {...p}><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>;
+    case "spark":
+      return <svg {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5" /></svg>;
+    case "compass":
+      return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>;
+    case "mail":
+      return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6 8.5-6" /></svg>;
+    case "menu":
+      return <svg {...p}><path d="M4 8h16M4 16h16" /></svg>;
+    case "close":
+      return <svg {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+    case "github":
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+/** Small marks for the hero's tool row. Drawn by hand, one colour. */
+function ToolMark({ name }) {
+  const common = { width: 26, height: 26, viewBox: "0 0 32 32", "aria-hidden": true };
+  switch (name) {
+    case "React":
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <ellipse cx="16" cy="16" rx="13" ry="5" />
+          <ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(60 16 16)" />
+          <ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(120 16 16)" />
+          <circle cx="16" cy="16" r="2.2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "Node.js":
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M16 3 27 9.5v13L16 29 5 22.5v-13z" />
+          <text x="16" y="20" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" stroke="none" fontFamily="inherit">JS</text>
+        </svg>
+      );
+    case "TypeScript":
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="26" height="26" rx="4" fill="currentColor" />
+          <text x="22" y="25" textAnchor="end" fontSize="11" fontWeight="800" fill="var(--dn-hero)" fontFamily="inherit">TS</text>
+        </svg>
+      );
+    case "PostgreSQL":
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <ellipse cx="16" cy="7.5" rx="10" ry="3.5" />
+          <path d="M6 7.5v17c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5v-17M6 16c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5" />
+        </svg>
+      );
+    case "Python":
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M16 4c-5 0-6 2-6 4v3h7v1.5H8C5.5 12.5 4 14.5 4 18s1.5 5 4 5h2v-3.5c0-2 1.6-3.5 3.5-3.5h6c1.6 0 3-1.4 3-3V8c0-2-2-4-6.5-4z" />
+          <path d="M16 28c5 0 6-2 6-4v-3h-7v-1.5h9c2.5 0 4-2 4-5.5s-1.5-5-4-5h-2v3.5c0 2-1.6 3.5-3.5 3.5h-6c-1.6 0-3 1.4-3 3V24c0 2 2 4 6.5 4z" />
+          <circle cx="13" cy="7.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="24.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+const HERO_TOOLS = ["React", "Node.js", "TypeScript", "PostgreSQL", "Python"];
 
 /* ── hooks ─────────────────────────────────────────────────────────────── */
 
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/** One observer reveals every [data-reveal] element once. */
-function useRevealAll(rootRef) {
+/** Which section is on screen, so the nav can mark it. */
+function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const nodes = root.querySelectorAll("[data-reveal]");
-    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
-      nodes.forEach((n) => n.classList.add("is-in"));
-      return;
-    }
+    if (!("IntersectionObserver" in window)) return;
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("is-in");
-            io.unobserve(e.target);
-          }
-        });
+        const seen = entries.filter((e) => e.isIntersecting);
+        if (seen.length) setActive(seen[0].target.id);
       },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
+      { rootMargin: "-45% 0px -50% 0px" }
     );
-    nodes.forEach((n) => io.observe(n));
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
     return () => io.disconnect();
-  }, [rootRef]);
+  }, [ids]);
+  return active;
 }
 
-/** Pointer position and scroll progress as CSS variables on the page. */
-function usePointerAndScroll(rootRef) {
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    let frame = 0;
-    let px = window.innerWidth / 2;
-    let py = window.innerHeight / 3;
-
-    const paint = () => {
-      frame = 0;
-      const w = window.innerWidth || 1;
-      const h = window.innerHeight || 1;
-      root.style.setProperty("--px", `${px}px`);
-      root.style.setProperty("--py", `${py}px`);
-      root.style.setProperty("--mx", ((px / w) * 2 - 1).toFixed(3));
-      root.style.setProperty("--my", ((py / h) * 2 - 1).toFixed(3));
-      const max = document.documentElement.scrollHeight - h;
-      root.style.setProperty("--progress", max > 0 ? (window.scrollY / max).toFixed(4) : "0");
-    };
-    const queue = () => {
-      if (!frame) frame = requestAnimationFrame(paint);
-    };
-    const onMove = (e) => {
-      px = e.clientX;
-      py = e.clientY;
-      queue();
-    };
-
-    paint();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    if (!prefersReducedMotion()) window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      window.removeEventListener("pointermove", onMove);
-    };
-  }, [rootRef]);
-}
-
-/* ── small components ──────────────────────────────────────────────────── */
-
-function CountUp({ value, suffix }) {
-  const ref = useRef(null);
-  const [shown, setShown] = useState(value);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || prefersReducedMotion() || !("IntersectionObserver" in window)) return;
-    let raf = 0;
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const run = (t) => {
-        const k = Math.min(1, (t - start) / 1600);
-        const eased = 1 - Math.pow(1 - k, 4);
-        setShown(Math.round(value * eased));
-        if (k < 1) raf = requestAnimationFrame(run);
-      };
-      setShown(0);
-      raf = requestAnimationFrame(run);
-    }, { threshold: 0.6 });
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [value]);
-
-  return (
-    <span ref={ref} className="dn-stat-num">
-      {shown.toLocaleString("en-US")}
-      {suffix}
-    </span>
-  );
-}
-
-function tilt(e) {
-  if (prefersReducedMotion()) return;
-  const card = e.currentTarget;
-  const r = card.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width;
-  const y = (e.clientY - r.top) / r.height;
-  card.style.setProperty("--rx", `${(0.5 - y) * 12}deg`);
-  card.style.setProperty("--ry", `${(x - 0.5) * 14}deg`);
-  card.style.setProperty("--gx", `${x * 100}%`);
-  card.style.setProperty("--gy", `${y * 100}%`);
-}
-
-function untilt(e) {
-  const card = e.currentTarget;
-  card.style.setProperty("--rx", "0deg");
-  card.style.setProperty("--ry", "0deg");
-}
-
-function Kanizsa() {
-  // Three discs with a wedge cut out. No triangle is drawn: the brain
-  // completes the edges between the wedges.
-  const pts = [
-    [100, 44],
-    [170, 165],
-    [30, 165],
-  ];
-  return (
-    <svg className="dn-kanizsa" viewBox="0 0 200 200" aria-hidden="true">
-      <defs>
-        <mask id="dn-kz-mask">
-          <rect width="200" height="200" fill="white" />
-          <polygon points={pts.map((p) => p.join(",")).join(" ")} fill="black" />
-        </mask>
-      </defs>
-      <g mask="url(#dn-kz-mask)">
-        {pts.map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="30" className="dn-kz-disc" />
-        ))}
-      </g>
-    </svg>
-  );
+/**
+ * Wide cards so the grid never ends on a lone card.
+ * Tablet (2 columns): an odd count makes the first card full width.
+ * Desktop (6-track grid, normal card = 2 tracks, wide = 3):
+ * count % 3 == 1 → first two and last two are wide; == 2 → last two are wide.
+ */
+function wideClass(i, n) {
+  const cls = [];
+  if (n % 2 === 1 && i === 0) cls.push("dn-wide-md");
+  const r = n % 3;
+  if ((r === 1 && n >= 4 && (i < 2 || i >= n - 2)) || (r === 2 && i >= n - 2)) cls.push("dn-wide-lg");
+  return cls.join(" ") || undefined;
 }
 
 /* ── page ──────────────────────────────────────────────────────────────── */
 
-export default function Portfolio() {
-  const rootRef = useRef(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  useRevealAll(rootRef);
-  usePointerAndScroll(rootRef);
+const NAV_IDS = NAV.map((n) => n.id);
 
+export default function Portfolio() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [allCourses, setAllCourses] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const active = useActiveSection(NAV_IDS);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Close the phone menu with Escape, and stop the page scrolling under it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  const shown = useMemo(
+    () => (filter === "all" ? PROJECTS : PROJECTS.filter((p) => p.cat.includes(filter))),
+    [filter]
+  );
+  const courses = allCourses ? COURSES : COURSES.slice(0, COURSES_SHOWN);
   const year = new Date().getFullYear();
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <div className="dn-page" ref={rootRef}>
-      <div className="dn-progress" aria-hidden="true" />
-      <div className="dn-spotlight" aria-hidden="true" />
-      <div className="dn-grain" aria-hidden="true" />
+    <div className="dn-page">
+      <a className="dn-skip" href="#work">Skip to projects</a>
 
       {/* NAV */}
-      <nav className={`dn-nav${menuOpen ? " is-open" : ""}`} aria-label="Main">
-        <a href="#top" className="dn-logo" onClick={closeMenu} aria-label="Back to top">
-          <span className="dn-logo-cube" aria-hidden="true">
-            <i /><i /><i />
-          </span>
-          <span>DN</span>
-        </a>
-        <button
-          type="button"
-          className="dn-burger"
-          aria-expanded={menuOpen}
-          aria-controls="dn-menu"
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          <span className="dn-sr">Menu</span>
-          <i /><i />
-        </button>
-        <div className="dn-nav-links" id="dn-menu">
-          <a href="#about" onClick={closeMenu}>About</a>
-          <a href="#skills" onClick={closeMenu}>Skills</a>
-          <a href="#engine" onClick={closeMenu}>Engine room</a>
-          <a href="#work" onClick={closeMenu}>Work</a>
-          <a href="#academy" onClick={closeMenu}>Courses</a>
-          <a href={`mailto:${EMAIL}`} className="dn-nav-cta" onClick={closeMenu}>
-            Hire me
+      <header className={`dn-nav${scrolled ? " is-scrolled" : ""}${menuOpen ? " is-open" : ""}`}>
+        <div className="dn-wrap dn-nav-bar">
+          <a href="#top" className="dn-brand" onClick={closeMenu}>
+            <span className="dn-brand-mark" aria-hidden="true">DN</span>
+            <span className="dn-brand-name">Daniel Nwankwo</span>
+          </a>
+
+          <nav className="dn-nav-links" aria-label="Sections">
+            {NAV.slice(0, -1).map((n) => (
+              <a key={n.id} href={`#${n.id}`} className={active === n.id ? "is-active" : undefined} aria-current={active === n.id ? "true" : undefined}>
+                {n.label}
+              </a>
+            ))}
+          </nav>
+
+          <a href="#contact" className="dn-btn dn-btn-primary dn-nav-cta">
+            Let's talk <Icon name="arrow-r" size={16} />
+          </a>
+
+          <button
+            type="button"
+            className="dn-menu-btn"
+            aria-expanded={menuOpen}
+            aria-controls="dn-sheet"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <Icon name={menuOpen ? "close" : "menu"} size={22} />
+          </button>
+        </div>
+
+        <div id="dn-sheet" className="dn-sheet" hidden={!menuOpen}>
+          <nav aria-label="Sections">
+            {NAV.map((n) => (
+              <a key={n.id} href={`#${n.id}`} onClick={closeMenu} className={active === n.id ? "is-active" : undefined}>
+                {n.label}
+              </a>
+            ))}
+          </nav>
+          <a href={`mailto:${EMAIL}`} className="dn-btn dn-btn-primary dn-btn-block" onClick={closeMenu}>
+            Email me <Icon name="arrow-r" size={16} />
           </a>
         </div>
-      </nav>
-
-      {/* HERO */}
-      <header id="top" className="dn-hero">
-        <div className="dn-tunnel" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <span key={i} style={{ "--i": i }} />
-          ))}
-        </div>
-        <div className="dn-floor" aria-hidden="true" />
-
-        <div className="dn-hero-inner">
-          <div className="dn-hero-copy">
-            <p className="dn-kicker">
-              <span className="dn-dot" /> Full-stack engineer · Founder, Memora Smart
-            </p>
-            <h1 className="dn-name">
-              <span className="dn-name-line dn-extrude" data-text="DANIEL">DANIEL</span>
-              <span className="dn-name-line dn-outline" data-text="NWANKWO">NWANKWO</span>
-            </h1>
-            <p className="dn-roles">
-              I build
-              <span className="dn-roles-window" aria-hidden="true">
-                <span className="dn-roles-track">
-                  {ROLES.map((r, i) => (
-                    <span key={i}>{r}</span>
-                  ))}
-                </span>
-              </span>
-              <span className="dn-sr">platforms, AI tools, browser labs, payments and courses</span>
-              <br />
-              that real people pay for and learn from.
-            </p>
-            <div className="dn-hero-actions">
-              <a href="#work" className="dn-btn dn-btn-solid">
-                <span>See the work</span>
-              </a>
-              <a href="#engine" className="dn-btn dn-btn-ghost">
-                <span>How it's built ↓</span>
-              </a>
-            </div>
-          </div>
-
-          <div className="dn-portrait">
-            <div className="dn-ring dn-ring-a" aria-hidden="true" />
-            <div className="dn-ring dn-ring-b" aria-hidden="true" />
-            <div className="dn-orbit" aria-hidden="true">
-              <span>React</span>
-              <span>Node</span>
-              <span>SQL</span>
-              <span>AI</span>
-            </div>
-            <div className="dn-photo">
-              <img src={profilePic} alt={NAME} width="420" height="420" />
-            </div>
-            <span className="dn-badge">
-              <span className="dn-dot" /> Available for work
-            </span>
-          </div>
-        </div>
-
-        <a href="#about" className="dn-scroll-cue" aria-label="Scroll to About">
-          <span />
-        </a>
       </header>
 
-      {/* MARQUEE */}
-      <div className="dn-marquee" aria-label="Technologies I use">
-        <div className="dn-marquee-row">
-          {[0, 1].map((k) => (
-            <div className="dn-marquee-track" key={k} aria-hidden={k === 1}>
-              {MARQUEE.map((t) => (
-                <span key={t}>{t}<b>✦</b></span>
+      <main>
+        {/* HERO */}
+        <section id="top" className="dn-hero">
+          <div className="dn-wrap dn-hero-grid">
+            <div className="dn-hero-copy">
+              <p className="dn-status">
+                <span className="dn-status-dot" aria-hidden="true" /> Available for work
+              </p>
+              <h1 className="dn-hero-title">
+                Hi, I'm
+                <span>Daniel Nwankwo</span>
+              </h1>
+              <p className="dn-hero-role">Full-stack developer &amp; founder of Memora Smart</p>
+              <p className="dn-hero-text">
+                I design and build web apps, AI tools and online courses that people in
+                Nigeria use every day. I take a product from the first sketch to a live,
+                paid service.
+              </p>
+              <div className="dn-hero-actions">
+                <a href="#work" className="dn-btn dn-btn-primary dn-btn-lg">
+                  View my work <Icon name="arrow-ur" size={18} />
+                </a>
+                <a href="#contact" className="dn-btn dn-btn-outline dn-btn-lg">
+                  Get in touch
+                </a>
+              </div>
+              <ul className="dn-tools" aria-label="Main tools">
+                {HERO_TOOLS.map((t) => (
+                  <li key={t} title={t}>
+                    <ToolMark name={t} />
+                    <span className="dn-sr">{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <figure className="dn-portrait">
+              <img src={profilePic} alt={NAME} width="720" height="682" fetchPriority="high" />
+              <figcaption>
+                <strong>Founder &amp; lead developer</strong>
+                <span>Memora Smart Technologies, Nigeria</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        {/* ABOUT */}
+        <section id="about" className="dn-section dn-about">
+          <div className="dn-wrap dn-about-grid">
+            <div>
+              <p className="dn-eyebrow">About me</p>
+              <h2 className="dn-h2">A developer who builds whole products, front to back.</h2>
+            </div>
+            <div>
+              <p className="dn-body">
+                I write the interface, the server, the database and the payment flow
+                myself. I started Memora Smart Technologies to give Nigerians the career
+                tools and tech skills that employers expect. I also wrote every course on
+                Memora Smart Academy, and built the in-browser labs that run real code.
+              </p>
+              <dl className="dn-stats">
+                {STATS.map((s) => (
+                  <div key={s.label}>
+                    <dt>{s.label}</dt>
+                    <dd>{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        {/* PROJECTS */}
+        <section id="work" className="dn-section dn-work">
+          <div className="dn-wrap">
+            <div className="dn-head-row">
+              <div>
+                <p className="dn-eyebrow">Projects</p>
+                <h2 className="dn-h2">Everything I have built</h2>
+              </div>
+              <p className="dn-count" aria-live="polite">
+                {shown.length} of {PROJECTS.length} projects
+              </p>
+            </div>
+
+            <div className="dn-filters" role="group" aria-label="Filter projects">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={filter === f.id ? "is-on" : undefined}
+                  aria-pressed={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                >
+                  {f.label}
+                </button>
               ))}
             </div>
-          ))}
-        </div>
-        <div className="dn-marquee-row dn-marquee-rev" aria-hidden="true">
-          {[0, 1].map((k) => (
-            <div className="dn-marquee-track" key={k}>
-              {[...MARQUEE].reverse().map((t) => (
-                <span key={t}>{t}<b>◆</b></span>
+
+            <ul className="dn-projects">
+              {shown.map((p, i) => (
+                <li key={p.title} className={wideClass(i, shown.length)}>
+                  <a className="dn-card" href={p.href} target="_blank" rel="noopener noreferrer">
+                    <span className="dn-card-shot">
+                      <img src={p.img} alt="" loading="lazy" decoding="async" width="1280" height="800" />
+                      <span className="dn-card-go" aria-hidden="true">
+                        <Icon name="arrow-ur" size={16} />
+                      </span>
+                    </span>
+                    <span className="dn-card-body">
+                      <span className="dn-card-kind">
+                        {p.kind}
+                        {p.status && <em>{p.status}</em>}
+                      </span>
+                      <span className="dn-card-title">
+                        {p.title}
+                        <span className="dn-sr"> (opens in a new tab)</span>
+                      </span>
+                      <span className="dn-card-desc">{p.desc}</span>
+                      <span className="dn-tags">
+                        {p.tags.map((t) => (
+                          <span key={t}>{t}</span>
+                        ))}
+                      </span>
+                    </span>
+                  </a>
+                </li>
               ))}
+            </ul>
+
+            <div className="dn-also">
+              <h3 className="dn-h3">Also built, behind the scenes</h3>
+              <ul>
+                {ALSO_BUILT.map(([title, text]) => (
+                  <li key={title}>
+                    <strong>{title}</strong>
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
+        </section>
 
-      {/* ABOUT */}
-      <section id="about" className="dn-section dn-about">
-        <div className="dn-section-head" data-reveal>
-          <span className="dn-label">01 — About</span>
-          <h2 className="dn-h2">
-            One engineer.
-            <br />
-            <em>A whole platform.</em>
-          </h2>
-        </div>
+        {/* COURSES */}
+        <section id="courses" className="dn-section dn-courses">
+          <div className="dn-wrap">
+            <div className="dn-head-row">
+              <div>
+                <p className="dn-eyebrow">Courses I wrote</p>
+                <h2 className="dn-h2">19 courses on Memora Smart Academy</h2>
+              </div>
+              <a className="dn-link" href={`${SITE}/academy/courses`} target="_blank" rel="noopener noreferrer">
+                Browse the academy <Icon name="arrow-r" size={16} />
+              </a>
+            </div>
+            <p className="dn-body dn-courses-lede">
+              377 modules and 5,744 graded lessons, from outline to final exam. The labs
+              run Python, C++, PostgreSQL, Node.js and React in the browser, so students
+              practise on the real tools.
+            </p>
+            <ul className="dn-course-list">
+              {courses.map(([code, title]) => (
+                <li key={code}>
+                  <span className="dn-course-code">{code}</span>
+                  <span>{title}</span>
+                </li>
+              ))}
+            </ul>
+            {COURSES.length > COURSES_SHOWN && (
+              <button type="button" className="dn-btn dn-btn-outline dn-more" onClick={() => setAllCourses((v) => !v)} aria-expanded={allCourses}>
+                {allCourses ? "Show fewer" : `Show all ${COURSES.length} courses`}
+              </button>
+            )}
+          </div>
+        </section>
 
-        <div className="dn-about-grid">
-          <div className="dn-story">
-            {STORY.map((s) => (
-              <article className="dn-story-item" key={s.n} data-reveal>
-                <span className="dn-story-n">{s.n}</span>
-                <div>
+        {/* SERVICES */}
+        <section id="services" className="dn-section dn-services">
+          <div className="dn-wrap">
+            <p className="dn-eyebrow">What I do</p>
+            <h2 className="dn-h2">Services I offer</h2>
+            <ul className="dn-service-grid">
+              {SERVICES.map((s) => (
+                <li key={s.title}>
+                  <span className="dn-service-icon">
+                    <Icon name={s.icon} size={24} />
+                  </span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="dn-stats" data-reveal>
-            {STATS.map((s) => (
-              <div className="dn-stat" key={s.label}>
-                <CountUp value={s.value} suffix={s.suffix} />
-                <span className="dn-stat-label">{s.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SKILLS */}
-      <section id="skills" className="dn-section dn-skills">
-        <div className="dn-scint" aria-hidden="true" />
-        <div className="dn-section-head" data-reveal>
-          <span className="dn-label">02 — Skill set</span>
-          <h2 className="dn-h2">
-            Front to back.
-            <br />
-            <em>Browser to database.</em>
-          </h2>
-          <p className="dn-lede">
-            Count the black dots in the grid behind this text. There aren't any: the
-            grid is grey and white. What you know is what you can show, so every
-            skill below is used in something live.
-          </p>
-        </div>
-
-        <div className="dn-skills-layout">
-          <div className="dn-cube-stage" data-reveal>
-            <div className="dn-cube">
-              {CUBE_FACES.map((f) => (
-                <div className={`dn-face dn-face-${f.face}`} key={f.face}>
-                  <strong>{f.title}</strong>
-                  {f.items.map((i) => (
-                    <span key={i}>{i}</span>
-                  ))}
-                </div>
+                </li>
               ))}
-            </div>
-            <div className="dn-cube-shadow" />
+            </ul>
           </div>
+        </section>
 
-          <div className="dn-skill-grid">
-            {SKILL_GROUPS.map((g) => (
-              <article className="dn-skill-card" key={g.n} data-reveal>
-                <header>
-                  <span>{g.n}</span>
-                  <h3>{g.title}</h3>
-                </header>
-                <ul>
-                  {g.items.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
+        {/* CONTACT */}
+        <section id="contact" className="dn-section dn-contact">
+          <div className="dn-wrap">
+            <div className="dn-cta">
+              <div>
+                <h2 className="dn-cta-title">
+                  Let's build something <span>great together.</span>
+                </h2>
+                <p>I'm open to freelance work, partnerships and full-time roles.</p>
+              </div>
+              <div className="dn-cta-side">
+                <a href={`mailto:${EMAIL}`} className="dn-btn dn-btn-primary dn-btn-lg">
+                  Get in touch <Icon name="arrow-r" size={18} />
+                </a>
+                <ul className="dn-social" aria-label="Find me online">
+                  <li>
+                    <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                      <Icon name="github" size={22} />
+                    </a>
+                  </li>
+                  <li>
+                    <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                      <Icon name="linkedin" size={20} />
+                    </a>
+                  </li>
+                  <li>
+                    <a href={`mailto:${EMAIL}`} aria-label={`Email ${EMAIL}`}>
+                      <Icon name="mail" size={22} />
+                    </a>
+                  </li>
                 </ul>
-              </article>
-            ))}
+              </div>
+            </div>
           </div>
+        </section>
+      </main>
+
+      <footer className="dn-footer">
+        <div className="dn-wrap">
+          <span>© {year} {NAME}</span>
+          <a href={SITE}>memorasmart.com</a>
         </div>
-      </section>
-
-      {/* ENGINE ROOM */}
-      <section id="engine" className="dn-section dn-engine">
-        <div className="dn-engine-head" data-reveal>
-          <Kanizsa />
-          <div>
-            <span className="dn-label">03 — Engine room</span>
-            <h2 className="dn-h2">
-              Impossible things,
-              <br />
-              <em>made to work.</em>
-            </h2>
-            <p className="dn-lede">
-              Nobody drew the triangle in that box. Your brain fills in the edges.
-              Good engineering works the same way: people see a smooth product, not
-              the machinery underneath. Here is some of that machinery.
-            </p>
-          </div>
-        </div>
-
-        <ol className="dn-engine-list">
-          {ENGINE.map((e) => (
-            <li className="dn-engine-item" key={e.k} data-reveal>
-              <span className="dn-engine-k">{e.k}</span>
-              <h3>{e.title}</h3>
-              <p>{e.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* STEPPING-FEET INTERLUDE */}
-      <section className="dn-feet" aria-label="Motion illusion">
-        <div className="dn-feet-stage" tabIndex={0}>
-          <span className="dn-foot dn-foot-a" />
-          <span className="dn-foot dn-foot-b" />
-        </div>
-        <p className="dn-feet-caption">
-          <strong>The two blocks look like they take turns stepping.</strong> They move
-          at exactly the same steady speed. Hover or tap the stripes to remove them and
-          see. Details change what people perceive, and I sweat the details.
-        </p>
-      </section>
-
-      {/* WORK */}
-      <section id="work" className="dn-section dn-work">
-        <div className="dn-section-head" data-reveal>
-          <span className="dn-label">04 — Selected work</span>
-          <h2 className="dn-h2">
-            Shipped, live,
-            <br />
-            <em>and used.</em>
-          </h2>
-        </div>
-
-        <div className="dn-work-grid">
-          {PROJECTS.map((p) => (
-            <a
-              key={p.id}
-              href={p.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`dn-card${p.feature ? " dn-card-feature" : ""}`}
-              onPointerMove={tilt}
-              onPointerLeave={untilt}
-              data-reveal
-            >
-              <span className="dn-card-holo" aria-hidden="true" />
-              <span className="dn-card-top">
-                <span className="dn-card-id">{p.id}</span>
-                <span className="dn-card-kind">{p.kind}</span>
-              </span>
-              <span className="dn-card-title">{p.title}</span>
-              <span className="dn-card-desc">{p.desc}</span>
-              <span className="dn-card-tags">
-                {p.tags.map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
-              </span>
-              <span className="dn-card-link">
-                Visit project <span aria-hidden="true">↗</span>
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      {/* CAFÉ WALL + ACADEMY */}
-      <div className="dn-cafe" aria-hidden="true">
-        {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} style={{ "--row": i }} />
-        ))}
-      </div>
-      <p className="dn-cafe-note">
-        ↑ Every line in that wall is perfectly straight and parallel. Café-wall illusion.
-      </p>
-
-      <section id="academy" className="dn-section dn-academy">
-        <div className="dn-section-head" data-reveal>
-          <span className="dn-label">05 — Courses I wrote</span>
-          <h2 className="dn-h2">
-            14 courses.
-            <br />
-            <em>All real code.</em>
-          </h2>
-          <p className="dn-lede">
-            Every course on Memora Smart Academy is mine, from outline to final
-            exam. Labs run Python, compiled C++, PostgreSQL, Node.js, React and React
-            Native in the browser, so students practise on the real thing.
-          </p>
-        </div>
-
-        <ul className="dn-course-grid">
-          {COURSES.map(([code, title], i) => (
-            <li key={code} data-reveal style={{ "--d": `${(i % 7) * 60}ms` }}>
-              <a href={`${SITE}/academy/courses`} target="_blank" rel="noopener noreferrer">
-                <span className="dn-course-code">{code}</span>
-                <span className="dn-course-title">{title}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* CONTACT */}
-      <footer id="contact" className="dn-contact">
-        <div className="dn-moire" aria-hidden="true">
-          <span />
-          <span />
-        </div>
-        <div className="dn-contact-inner" data-reveal>
-          <span className="dn-label">06 — Contact</span>
-          <h2 className="dn-contact-title">
-            Let's build
-            <br />
-            <span className="dn-extrude" data-text="something real.">something real.</span>
-          </h2>
-          <p className="dn-lede">
-            Need a product built end to end, a platform rescued, or AI added to
-            something that already works? I'm taking on new work.
-          </p>
-          <a href={`mailto:${EMAIL}`} className="dn-mail">
-            {EMAIL}
-          </a>
-          <div className="dn-socials">
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-            <a href={SITE} target="_blank" rel="noopener noreferrer">Memora Smart ↗</a>
-          </div>
-        </div>
-        <p className="dn-copy">
-          © {year} {NAME}. Designed and built by hand. No templates.
-        </p>
       </footer>
     </div>
   );
