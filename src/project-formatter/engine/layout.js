@@ -48,7 +48,20 @@ function readPPr(pPr, into) {
   const jc = child(pPr, "jc");
   if (jc) into.jc = wAttr(jc, "val");
   const tabs = child(pPr, "tabs");
-  if (tabs) into.rightTab = children(tabs, "tab").some((t) => wAttr(t, "val") === "right" || wAttr(t, "val") === "end");
+  if (tabs) {
+    into.rightTab = children(tabs, "tab").some((t) => wAttr(t, "val") === "right" || wAttr(t, "val") === "end");
+    // Explicit stops, in points from the left margin. A "clear" stop removes
+    // one the style set. A new array each time: style results are cached.
+    let stops = [...(into.tabStops || [])];
+    for (const t of children(tabs, "tab")) {
+      const val = wAttr(t, "val");
+      const pos = Number(wAttr(t, "pos")) / 20;
+      if (!Number.isFinite(pos)) continue;
+      stops = stops.filter((s) => Math.abs(s.pos - pos) > 0.5);
+      if (val !== "clear") stops.push({ val, pos, leader: wAttr(t, "leader") || null });
+    }
+    into.tabStops = stops.sort((a, b) => a.pos - b.pos);
+  }
   return into;
 }
 
@@ -201,7 +214,32 @@ function breakLines(segments, props, width, firstLineWidth) {
     if (size > cur.maxSize) cur.maxSize = size;
   };
 
+  // Flatten into tokens (words with their trailing spaces, tabs, breaks,
+  // pictures) so a centre tab can measure the text that follows it.
+  const flat = [];
   for (const s of segments) {
+    if (s.br || s.img) {
+      flat.push({ s });
+      continue;
+    }
+    const size = (s.sz || props.sz) * (s.sup || s.sub ? 0.65 : 1);
+    const bold = !!s.b;
+    const style = { b: bold, i: !!s.i, u: !!s.u, sup: !!s.sup, sub: !!s.sub, size: s.sz || props.sz };
+    const text = s.caps ? s.t.toUpperCase() : s.t;
+    for (const tok of text.match(/\t|[^\s\t]+[ \u00A0]*|[ \u00A0]+/g) || []) flat.push({ s, tok, size, bold, style });
+  }
+  const following = (k) => {
+    let w = 0;
+    for (let j = k + 1; j < flat.length; j++) {
+      const f = flat[j];
+      if (!f.tok || f.tok === "\t") break;
+      w += textWidth(f.tok.replace(/[ \u00A0]+$/, ""), f.size, f.bold, metrics);
+    }
+    return w;
+  };
+
+  for (let k = 0; k < flat.length; k++) {
+    const { s, tok, size, bold, style } = flat[k];
     if (s.br) {
       if (s.br === "page") finish({ pageBreakAfter: true });
       else finish({ lineBreak: true });
@@ -213,25 +251,30 @@ function breakLines(segments, props, width, firstLineWidth) {
       cur.imgH = Math.max(cur.imgH, s.img.h);
       continue;
     }
-    const size = (s.sz || props.sz) * (s.sup || s.sub ? 0.65 : 1);
-    const bold = !!s.b;
-    const style = { b: bold, i: !!s.i, u: !!s.u, sup: !!s.sup, sub: !!s.sub, size: s.sz || props.sz };
-    const text = s.caps ? s.t.toUpperCase() : s.t;
-    // Tokens: words with their trailing spaces, and tabs.
-    const tokens = text.match(/\t|[^\s\t]+[ \u00A0]*|[ \u00A0]+/g) || [];
-    for (const tok of tokens) {
+    {
       if (tok === "\t") {
+        // Position from the left margin, as Word measures tab stops.
+        const x = (props.left || 0) + (lines.length === 0 ? props.firstLine || 0 : 0) + cur.width;
+        const stop = s.tabTo ? null : (props.tabStops || []).find((t) => t.pos > x + 0.5 && t.val !== "bar");
         if (s.tabTo) {
           // The tab after a list number runs to the hanging indent.
           const w = Math.max(3, s.tabTo - cur.width);
           push({ ...style, t: "\t", tab: true, tabW: w }, w, size);
-        } else if (props.rightTab) {
+        } else if (props.rightTab && (!stop || stop.val === "right" || stop.val === "end")) {
           // A right tab with a leader (contents lines): the rest goes to the margin.
           const w = Math.max(0, avail - cur.width - 18);
           push({ ...style, t: "\t", tab: true }, w, size);
+        } else if (stop) {
+          const after = following(k);
+          let w = stop.pos - x;
+          if (stop.val === "center") w -= after / 2;
+          else if (stop.val === "right" || stop.val === "end" || stop.val === "decimal") w -= after;
+          w = Math.max(0, w);
+          if (cur.width + w > avail + 1 && cur.segs.length) finish();
+          push({ ...style, t: "\t", tab: true, tabW: w }, w, size);
         } else {
-          const stop = 36;
-          const w = stop - ((cur.width % stop) || 0) || stop;
+          const stopW = 36;
+          const w = stopW - ((cur.width % stopW) || 0) || stopW;
           if (cur.width + w > avail && cur.segs.length) finish();
           push({ ...style, t: "\t", tab: true, tabW: w }, w, size);
         }

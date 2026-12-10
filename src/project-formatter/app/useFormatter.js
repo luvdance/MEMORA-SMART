@@ -5,10 +5,19 @@
 // shows the document as it will be downloaded.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loadWorkspace, saveFile, clearWorkspace } from "./workspaceStore.js";
 
 const DEBOUNCE_MS = 220;
 
-export default function useFormatter(profile, overrides) {
+/**
+ * onRestore(overrides) is called when a project kept from an earlier visit
+ * is opened again after a reload.
+ */
+export default function useFormatter(profile, overrides, { onRestore } = {}) {
+  const restoreRef = useRef(onRestore);
+  useEffect(() => {
+    restoreRef.current = onRestore;
+  }, [onRestore]);
   const workerRef = useRef(null);
   const seqRef = useRef(0);
   const pending = useRef(new Map());
@@ -53,7 +62,20 @@ export default function useFormatter(profile, overrides) {
       setError(e.message || "The formatter stopped unexpectedly. Reload the page and try again.");
       setStatus("error");
     };
-    return () => worker.terminate();
+    // Reopen the project kept from the last visit, with its corrections.
+    let cancelled = false;
+    loadWorkspace().then((saved) => {
+      if (cancelled || !saved?.bytes || workerRef.current !== worker) return;
+      restoreRef.current?.(saved.overrides || {});
+      setFile({ name: saved.name, size: saved.size, restored: true });
+      setStatus("reading");
+      const copy = saved.bytes.slice(0);
+      worker.postMessage({ type: "open", buffer: copy, name: saved.name }, [copy]);
+    });
+    return () => {
+      cancelled = true;
+      worker.terminate();
+    };
   }, []);
 
   const openFile = useCallback(async (f) => {
@@ -73,6 +95,7 @@ export default function useFormatter(profile, overrides) {
     setFile({ name: f.name, size: f.size });
     setStatus("reading");
     const buffer = await f.arrayBuffer();
+    saveFile(f.name, f.size, buffer.slice(0));
     workerRef.current.postMessage({ type: "open", buffer, name: f.name }, [buffer]);
   }, []);
 
@@ -101,6 +124,7 @@ export default function useFormatter(profile, overrides) {
   }, []);
 
   const reset = useCallback(() => {
+    clearWorkspace();
     setFile(null);
     setResult(null);
     setOpened(false);

@@ -39,6 +39,19 @@ export const SETTINGS = [
       { path: "headings.h1.align", label: "Section headings (1.1)", type: "segmented", options: [{ value: "left", label: "Left" }, { value: "center", label: "Centred" }] },
       { path: "headings.h1.case", label: "Section heading case", type: "segmented", options: [{ value: "keep", label: "As typed" }, { value: "title", label: "Title Case" }, { value: "upper", label: "CAPS" }] },
       { path: "headings.h3.italic", label: "Italic for 1.1.1.1 headings", type: "toggle" },
+      { path: "headings.renumber", label: "Fix heading numbers that repeat or skip", hint: "3.9, 3.9, 3.10 becomes 3.9, 3.10, 3.11", type: "toggle" },
+    ],
+  },
+  {
+    id: "prelims",
+    title: "Preliminary pages",
+    controls: [
+      { path: "cover.center", label: "Centre every line of the title page", type: "toggle" },
+      { path: "signatures.align", label: "Line up signatures and dates", hint: "Declaration and certification pages", type: "toggle" },
+      { path: "abstract.singleParagraph", label: "Abstract as one paragraph", type: "toggle" },
+      { path: "abstract.size", label: "Abstract text size", type: "select", options: [10, 11, 12].map((v) => ({ value: v, label: `${v} pt` })) },
+      { path: "abstract.lineSpacing", label: "Abstract line spacing", type: "segmented", options: [{ value: 1, label: "1.0" }, { value: 1.5, label: "1.5" }, { value: 2, label: "2.0" }] },
+      { path: "abstract.align", label: "Abstract alignment", type: "segmented", options: [{ value: "justify", label: "Justified" }, { value: "left", label: "Left" }] },
     ],
   },
   {
@@ -57,6 +70,7 @@ export const SETTINGS = [
     controls: [
       { path: "contents.toc", label: "Table of contents", type: "toggle" },
       { path: "contents.depth", label: "Heading levels in contents", type: "segmented", options: [{ value: 2, label: "To 1.1" }, { value: 3, label: "To 1.1.1" }] },
+      { path: "contents.chapterPageNumbers", label: "Page numbers on chapter lines", hint: "Off: CHAPTER ONE: INTRODUCTION in bold, no number", type: "toggle" },
       { path: "contents.listOfTables", label: "List of tables", type: "toggle" },
       { path: "contents.listOfFigures", label: "List of figures", type: "toggle" },
     ],
@@ -67,6 +81,8 @@ export const SETTINGS = [
     controls: [
       { path: "tables.center", label: "Centre tables", type: "toggle" },
       { path: "tables.fitWidth", label: "Fit wide tables to the page", type: "toggle" },
+      { path: "tables.autoFit", label: "Size columns to their content", type: "toggle" },
+      { path: "tables.alignCells", label: "Centre numbers, align words left", type: "toggle" },
       { path: "tables.repeatHeader", label: "Repeat header row on each page", type: "toggle" },
       { path: "tables.fontSize", label: "Table text size", type: "select", options: [10, 11, 12].map((v) => ({ value: v, label: `${v} pt` })) },
       { path: "tables.borders", label: "Table borders", type: "segmented", options: [{ value: "keep", label: "Keep mine" }, { value: "grid", label: "Full grid" }] },
@@ -92,6 +108,7 @@ export const SETTINGS = [
       { path: "cleanup.manualBreaks", label: "Remove page breaks that cause blank pages", type: "toggle" },
       { path: "cleanup.colours", label: "Make all text black", type: "toggle" },
       { path: "cleanup.spaces", label: "Remove stray spaces and tabs", type: "toggle" },
+      { path: "cleanup.moveQuestionnaire", label: "Move the questionnaire to the appendix", hint: "After the references, at the end", type: "toggle" },
     ],
   },
 ];

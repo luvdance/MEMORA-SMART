@@ -147,6 +147,32 @@ export function normaliseNumberGap(p) {
   return inserted;
 }
 
+/**
+ * Replace the typed heading number at the start of a paragraph ("3.9" or
+ * "3.9.") with `number`, keeping every run's formatting. Returns true on change.
+ */
+export function replaceLeadingNumber(p, number) {
+  const list = atoms(p).filter((a) => !a.removed && !a.br && !a.object);
+  const full = list.map((a) => a.text).join("");
+  const m = /^([ \u00a0]*)(\d{1,2}(?:\.\d{1,2})+)/.exec(full);
+  if (!m || m[2] === number) return false;
+  const from = m[1].length;
+  const to = from + m[2].length;
+  let pos = 0;
+  let placed = false;
+  for (const a of list) {
+    const start = pos;
+    const end = pos + a.text.length;
+    pos = end;
+    if (end <= from || start >= to || a.tab) continue;
+    const cutFrom = Math.max(from, start) - start;
+    const cutTo = Math.min(to, end) - start;
+    setText(a, a.text.slice(0, cutFrom) + (placed ? "" : number) + a.text.slice(cutTo));
+    placed = true;
+  }
+  return placed;
+}
+
 const SMALL = new Set("a an the and but or nor for so yet as at by in of on to up via with from into onto over per vs versus than".split(" "));
 
 export function toTitleCase(text) {

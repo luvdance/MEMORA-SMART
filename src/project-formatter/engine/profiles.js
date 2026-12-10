@@ -34,14 +34,18 @@ const UNIVERSITY = {
     spaceBefore: 12,
     spaceAfter: 12,
     keepWithNext: true,
+    renumber: true, // fix heading numbers that repeat or skip (3.9, 3.9 -> 3.9, 3.10)
   },
+  cover: { center: true },
+  abstract: { size: 10, lineSpacing: 1, align: "justify", singleParagraph: true },
+  signatures: { align: true },
   pageNumbers: { enabled: true, position: "bottom-center", prelimRoman: true, hideOnTitle: true },
-  contents: { toc: true, listOfTables: true, listOfFigures: true, depth: 3 },
-  tables: { center: true, fontSize: 11, lineSpacing: 1, repeatHeader: true, fitWidth: true, borders: "keep", keepRows: true },
+  contents: { toc: true, listOfTables: true, listOfFigures: true, depth: 3, chapterPageNumbers: false },
+  tables: { center: true, fontSize: 11, lineSpacing: 1, repeatHeader: true, fitWidth: true, autoFit: true, alignCells: true, borders: "keep", keepRows: true },
   figures: { fitWidth: true, center: true },
   captions: { size: 12, bold: true, align: "center" },
   references: { hangingIndent: 0.5, lineSpacing: 1, spaceAfter: 12, align: "left", sort: false },
-  cleanup: { blankLines: true, colours: true, manualBreaks: true, spaces: true, widowControl: true },
+  cleanup: { blankLines: true, colours: true, manualBreaks: true, spaces: true, widowControl: true, moveQuestionnaire: true },
 };
 
 const DOUBLE = merge(UNIVERSITY, {
@@ -67,6 +71,7 @@ const APA = merge(UNIVERSITY, {
     spaceBefore: 0,
     spaceAfter: 0,
   },
+  abstract: { size: 12, lineSpacing: 2, align: "left" },
   pageNumbers: { position: "top-right", prelimRoman: false, hideOnTitle: false },
   contents: { toc: false, listOfTables: false, listOfFigures: false },
   tables: { fontSize: 12, center: false },
@@ -79,6 +84,11 @@ export const DEFAULT_PROFILE = UNIVERSITY;
 
 export function getPreset(id) {
   return PRESETS.find((p) => p.id === id) || UNIVERSITY;
+}
+
+/** A saved profile with any setting added since it was saved filled in from its preset. */
+export function completeProfile(profile, presetId) {
+  return merge(getPreset(presetId || profile?.id), profile || {});
 }
 
 /** Deep merge for plain objects; arrays and values in `patch` replace. */

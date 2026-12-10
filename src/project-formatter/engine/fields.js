@@ -7,7 +7,7 @@
 // correctly in any program, and the field is marked dirty so Word
 // recalculates it on opening.
 
-import { NS, createW, setProp, byTag } from "./xml.js";
+import { NS, createW, setProp, byTag, isW, child, wAttr } from "./xml.js";
 
 function run(doc, build) {
   const r = createW(doc, "r");
@@ -77,7 +77,8 @@ export function buildTocField(doc, { code, entries, styleFor, emptyText }) {
       p.appendChild(fldChar(doc, "separate"));
     }
     p.appendChild(textRun(doc, e.text));
-    if (!e.placeholder) {
+    if (e.noPage) pageNodes.push(null);
+    else if (!e.placeholder) {
       p.appendChild(tabRun(doc));
       const pr = textRun(doc, e.page == null ? "" : String(e.page));
       pageNodes.push(byTag(pr, NS.w, "t")[0]);
@@ -87,6 +88,44 @@ export function buildTocField(doc, { code, entries, styleFor, emptyText }) {
     paragraphs.push(p);
   });
   return { paragraphs, pageNodes };
+}
+
+/**
+ * Runs of a TC (contents entry) field: the contents field lists `text` at
+ * `level` for the paragraph holding it. Nothing shows in the page itself.
+ */
+export function tcFieldRuns(doc, text, level) {
+  const safe = String(text).replace(/"/g, "”").replace(/\s+/g, " ").trim();
+  return [fldChar(doc, "begin"), instr(doc, String.raw`TC "${safe}" \l ` + level), fldChar(doc, "end")];
+}
+
+/** Remove TC fields from a paragraph (a re-formatted file must not list a heading twice). */
+export function removeTcFields(p) {
+  const runs = [];
+  for (let c = p.firstChild; c; c = c.nextSibling) if (c.nodeType === 1 && isW(c, "r")) runs.push(c);
+  let n = 0;
+  for (let i = 0; i < runs.length; i++) {
+    const fc = child(runs[i], "fldChar");
+    if (!fc || wAttr(fc, "fldCharType") !== "begin") continue;
+    let depth = 0;
+    let end = -1;
+    let code = "";
+    for (let j = i; j < runs.length; j++) {
+      const f = child(runs[j], "fldChar");
+      if (f && wAttr(f, "fldCharType") === "begin") depth++;
+      if (f && wAttr(f, "fldCharType") === "end" && --depth === 0) {
+        end = j;
+        break;
+      }
+      const it = child(runs[j], "instrText");
+      if (it && depth === 1) code += it.textContent;
+    }
+    if (end < 0 || !/^\s*TC\s/i.test(code)) continue;
+    for (let k = i; k <= end; k++) runs[k].parentNode && runs[k].parentNode.removeChild(runs[k]);
+    n++;
+    i = end;
+  }
+  return n;
 }
 
 /** A header or footer part holding (optionally) a PAGE field. */

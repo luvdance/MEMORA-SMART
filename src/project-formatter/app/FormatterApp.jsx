@@ -9,7 +9,8 @@ import SettingsPanel from "./SettingsPanel.jsx";
 import PagePreview from "./PagePreview.jsx";
 import StructurePanel from "./StructurePanel.jsx";
 import ChecksPanel from "./ChecksPanel.jsx";
-import { getPreset, setPath } from "../engine/profiles.js";
+import { getPreset, setPath, completeProfile } from "../engine/profiles.js";
+import { saveOverrides } from "./workspaceStore.js";
 import "./formatter.css";
 
 const STORE = "pf.rules.v1";
@@ -17,7 +18,8 @@ const STORE = "pf.rules.v1";
 function loadRules() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (saved?.presetId && saved?.profile) return saved;
+    // Settings added since the rules were saved come from the preset.
+    if (saved?.presetId && saved?.profile) return { ...saved, profile: completeProfile(saved.profile, saved.presetId) };
   } catch {
     /* ignore a damaged saved value */
   }
@@ -132,7 +134,17 @@ function DownloadNote({ name, onClose }) {
 export default function FormatterApp() {
   const [rules, setRules] = useState(loadRules);
   const [overrides, setOverrides] = useState({});
-  const { file, status, result, error, openFile, save, reset } = useFormatter(rules.profile, overrides);
+  const { file, status, result, error, openFile, save, reset } = useFormatter(rules.profile, overrides, { onRestore: setOverrides });
+
+  // Corrections made in the Structure panel survive a reload with the file.
+  const firstOverrides = useRef(true);
+  useEffect(() => {
+    if (firstOverrides.current) {
+      firstOverrides.current = false;
+      return;
+    }
+    if (file) saveOverrides(overrides);
+  }, [overrides, file]);
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("checks"); // right panel
   const [mobileTab, setMobileTab] = useState("preview");

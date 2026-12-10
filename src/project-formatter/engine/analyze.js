@@ -122,6 +122,128 @@ function headingish(b) {
   return b.boldRatio >= 0.8 || b.upper || b.headingLevel || b.isTitleStyle;
 }
 
+/** Text of a contents line as it would appear in the body: no numbering, case or end dots. */
+function echoKey(text) {
+  return norm(text || "")
+    .replace(/^\(?[a-z0-9]{1,3}[.)]\s+/, "") // "(a) ", "3. 2 " leftovers
+    .replace(/^[\d.\s]+/, "")
+    .replace(/[\s.…·]*\d{0,4}$/, "")
+    .trim();
+}
+
+/**
+ * A typed contents page without page numbers ("Title page", "Declaration",
+ * "CHAPTER ONE: INTRODUCTION", "1.1 Background to the Study", …) has no
+ * tab-and-number lines for pass 1 to find, so its lines read as headings: a
+ * second set of chapters before the real ones. Right after a contents
+ * heading, take the run of short lines; it is a contents page when most of
+ * its lines name something found elsewhere in the document (a chapter with
+ * the same number, a heading with the same words, a preliminary page). Lines
+ * at the end of the run that name nothing else (the real ABSTRACT heading
+ * after the list) stay outside it.
+ */
+function markUnnumberedContents(items, blocks, set) {
+  const MAX_WORDS = 25;
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].role !== "toc_heading") continue;
+    const run = [];
+    // The list names each page or heading once: a name already listed is
+    // the real page starting (the ABSTRACT after a list that names it).
+    // Lines under a chapter line may repeat ("Introduction" in every
+    // chapter): only top-level names end the list.
+    const seen = new Set();
+    let inChapter = false;
+    const nameOf = (k) => {
+      const it = items[k];
+      if (it.role === "chapter" && it.chapterNo) return `chapter:${it.chapterNo}`;
+      if ((it.role === "prelim_heading" || it.role === "toc_heading") && it.prelimKind) return `prelim:${it.prelimKind}`;
+      const key = echoKey(blocks[k].text);
+      return key.length >= 4 ? key : null;
+    };
+    for (let j = i + 1; j < items.length; j++) {
+      const b = blocks[j];
+      if (b.empty) continue;
+      if (b.kind !== "p" || b.words > MAX_WORDS || items[j].field || items[j].tocLike) break;
+      const name = nameOf(j);
+      const top = !name || name.startsWith("chapter:") || name.startsWith("prelim:");
+      if (name && seen.has(name)) break;
+      if (name?.startsWith("chapter:")) inChapter = true;
+      if (name && (top || !inChapter)) seen.add(name);
+      run.push(j);
+      if (b.sectPr) break;
+    }
+    if (run.length < 4 || run.some((k) => items[k].tocLike || items[k].field)) continue;
+    const inRun = new Set(run);
+
+    // Everything outside the run that a contents line could point to.
+    const keys = new Map();
+    const chapters = new Set();
+    const prelimsElsewhere = new Set();
+    const runEnd = run[run.length - 1];
+    let appendixLater = false;
+    for (let k = 0; k < items.length; k++) {
+      if (inRun.has(k) || blocks[k].empty) continue;
+      const key = echoKey(blocks[k].text);
+      if (key) keys.set(key, (keys.get(key) || 0) + 1);
+      if (items[k].role === "chapter" && items[k].chapterNo) chapters.add(items[k].chapterNo);
+      if (items[k].role === "appendix_heading" && k > runEnd) appendixLater = true;
+      if ((items[k].role === "prelim_heading" || items[k].role === "toc_heading") && items[k].prelimKind) prelimsElsewhere.add(items[k].prelimKind);
+    }
+    const echoes = (k) => {
+      const it = items[k];
+      if (it.role === "chapter" && it.chapterNo) return chapters.has(it.chapterNo);
+      if ((it.role === "prelim_heading" || it.role === "toc_heading") && it.prelimKind) {
+        if (prelimsElsewhere.has(it.prelimKind)) return true;
+        if (it.prelimKind === "title_page" || it.prelimKind === "toc") return true;
+      }
+      // "APPENDICES" in the list, "APPENDIX 1" in the body.
+      if (it.role === "appendix_heading") return appendixLater;
+      const key = echoKey(blocks[k].text);
+      if (key.length < 4) return false;
+      if (keys.has(key)) return true;
+      // A long title cut short in the list, or in the body.
+      if (key.length >= 24) for (const other of keys.keys()) if (other.length >= 24 && (other.startsWith(key) || key.startsWith(other))) return true;
+      return false;
+    };
+    const hit = run.map(echoes);
+    // A preliminary heading named nowhere else (LIST OF FIGURES after the
+    // contents) is the next page, not a line of this one.
+    const startsPage = (k) => {
+      if (LIST_KINDS.has(items[k].prelimKind)) return true;
+      let m = k + 1;
+      while (m < blocks.length && blocks[m].empty) m++;
+      return m < blocks.length && blocks[m].kind === "p" && blocks[m].words > MAX_WORDS;
+    };
+    const cut = run.findIndex((k, n) => !hit[n] && (items[k].role === "prelim_heading" || items[k].role === "toc_heading") && startsPage(k));
+    if (cut >= 0) {
+      run.length = cut;
+      hit.length = cut;
+    }
+    while (hit.length && !hit[hit.length - 1]) {
+      hit.pop();
+      run.pop();
+    }
+    if (run.length < 4) continue;
+    const share = hit.filter(Boolean).length / run.length;
+    const chapterLines = run.filter((k) => items[k].role === "chapter").length;
+    const chaptersMatch = chapterLines >= 2 && run.every((k, n) => items[k].role !== "chapter" || hit[n]);
+    // Most lines name real content; or the list names chapters that all
+    // exist later (writers often word the section lines differently).
+    const enough = chaptersMatch ? share >= 0.4 : share >= (chapterLines ? 0.6 : 0.75);
+    if (!enough) continue;
+    for (const k of run) {
+      set(k, "toc_entry", 0.8, "Line of a typed contents page without page numbers", {
+        tocLike: true,
+        unnumberedToc: true,
+        chapterNo: undefined,
+        inlineTitle: undefined,
+        prelimKind: undefined,
+      });
+    }
+    i = run[run.length - 1];
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 /**
@@ -331,6 +453,7 @@ export function analyze(blocks, overrides = {}) {
       break;
     }
   }
+  markUnnumberedContents(items, blocks, set);
 
   // Overrides for structural roles go in before the zone pass, so a chapter
   // heading set by hand moves the zone boundaries with it.
@@ -382,6 +505,21 @@ export function analyze(blocks, overrides = {}) {
     }
     if (mainStart < 0) mainStart = items.length; // a document of preliminary pages only
   } else mainStart = 0;
+
+  // A contents list without page numbers ends where its last line is
+  // matched elsewhere. Unless a preliminary page follows (ABSTRACT), the
+  // text after it is the body, headed or not ("Introduction" before
+  // Chapter 1 in a book).
+  let listEnd = -1;
+  for (let i = 0; i < Math.min(mainStart, items.length); i++) if (items[i].unnumberedToc) listEnd = i;
+  if (listEnd >= 0) {
+    let k = listEnd + 1;
+    while (k < items.length && blocks[k].empty) k++;
+    // Only when no preliminary page is still to come before the body.
+    let prelimAfter = false;
+    for (let m = k; m < mainStart && !prelimAfter; m++) prelimAfter = isPrelim(m);
+    if (k < mainStart && !prelimAfter) mainStart = k;
+  }
 
   // A cover exists when real text sits before the first preliminary heading
   // (or before chapter one when there are no preliminary headings).

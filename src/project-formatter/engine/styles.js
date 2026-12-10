@@ -57,12 +57,15 @@ export function resolveStyleIds(stylesDoc) {
     toc1: builtin("toc 1", "TOC1"),
     toc2: builtin("toc 2", "TOC2"),
     toc3: builtin("toc 3", "TOC3"),
+    toc4: builtin("toc 4", "TOC4"),
+    toc9: builtin("toc 9", "TOC9"),
     tof: builtin("table of figures", "TableofFigures"),
     footer: builtin("footer", "Footer"),
     header: builtin("header", "Header"),
     body: "PFBodyText",
     list: "PFList",
     dedication: "PFDedication",
+    abstract: "PFAbstract",
     prelim: "PFPrelimHeading",
     tocHeading: "PFContentsHeading",
     chapterTitle: "PFChapterTitle",
@@ -238,6 +241,17 @@ export function installStyles(stylesDoc, profile, opts = {}) {
     basedOn: ids.body,
     build: (pPr) => paraProps(pPr, { line: bodyLine, after: T.spaceAfter, align: "center", widowControl: widow }),
   });
+  const A = profile.abstract || {};
+  defineStyle(doc, {
+    id: ids.abstract,
+    name: "PF Abstract",
+    basedOn: ids.body,
+    build: (pPr, rPr) => {
+      paraProps(pPr, { line: A.lineSpacing ?? bodyLine, after: T.spaceAfter, firstLine: 0, align: A.align || T.align, widowControl: widow });
+      runProps(rPr, { font, size: A.size || T.size });
+      removeChildren(rPr, "b", "bCs", "i", "iCs");
+    },
+  });
   defineStyle(doc, {
     id: ids.cover,
     name: "PF Title Page",
@@ -392,7 +406,7 @@ export function installStyles(stylesDoc, profile, opts = {}) {
   // Contents and list entries.
   const width = textWidthTwips(profile);
   const leader = [{ val: "right", leader: "dot", pos: width }];
-  const tocLevel = (id, name, left) =>
+  const tocLevel = (id, name, left, bold = false) =>
     defineStyle(doc, {
       id,
       name,
@@ -403,13 +417,19 @@ export function installStyles(stylesDoc, profile, opts = {}) {
         paraProps(pPr, { tabs: leader, line: 1.15, before: 0, after: 6, left, hanging: 0, align: "left" });
         // Right indent leaves room for the page number in long titles.
         setProp(pPr, "pPr", "ind", { left, right: 567 });
-        runProps(rPr, { font, size: T.size });
-        removeChildren(rPr, "b", "bCs", "i", "iCs", "caps");
+        runProps(rPr, { font, size: T.size, bold });
+        removeChildren(rPr, "i", "iCs", "caps");
+        if (!bold) removeChildren(rPr, "b", "bCs");
       },
     });
-  tocLevel(ids.toc1, "toc 1", 0);
+  // Level 1 holds the chapter lines (bold, "CHAPTER ONE: INTRODUCTION"); level
+  // 9 holds the title page, preliminary pages, references and appendices,
+  // flush left with their page numbers; levels 2-4 hold 1.1, 1.1.1, 1.1.1.1.
+  tocLevel(ids.toc1, "toc 1", 0, true);
   tocLevel(ids.toc2, "toc 2", 240);
   tocLevel(ids.toc3, "toc 3", 480);
+  tocLevel(ids.toc4, "toc 4", 720);
+  tocLevel(ids.toc9, "toc 9", 0);
   tocLevel(ids.tof, "table of figures", 0);
 
   for (const [id, name] of [[ids.header, "header"], [ids.footer, "footer"]]) {

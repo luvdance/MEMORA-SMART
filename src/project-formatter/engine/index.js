@@ -10,12 +10,13 @@ import { openPackage, Session } from "./package.js";
 import { readStyles, extractBlocks } from "./extract.js";
 import { analyze, ROLES } from "./analyze.js";
 import { formatDocument } from "./format.js";
+import { placeQuestionnaire } from "./questionnaire.js";
 import { layoutDocument } from "./layout.js";
 import { validate } from "./validate.js";
 import { DEFAULT_PROFILE } from "./profiles.js";
 
 export { openPackage, ROLES };
-export { PRESETS, DEFAULT_PROFILE, getPreset, merge, setPath, getPath, FONTS } from "./profiles.js";
+export { PRESETS, DEFAULT_PROFILE, getPreset, completeProfile, merge, setPath, getPath, FONTS } from "./profiles.js";
 export { ASSIGNABLE_ROLES } from "./analyze.js";
 
 function extract(session) {
@@ -39,11 +40,25 @@ export function analyzePackage(pkg, overrides = {}) {
 export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, options = {}) {
   const t0 = now();
   const session = new Session(pkg);
-  const extracted = extract(session);
-  const analysis = analyze(extracted.blocks, overrides);
+  let extracted = extract(session);
+  let analysis = analyze(extracted.blocks, overrides);
+
+  // A questionnaire inside the chapters (or after the references with no
+  // heading) goes to an appendix at the end; then the document is read again.
+  const early = [];
+  if (profile.cleanup?.moveQuestionnaire !== false) {
+    const q = placeQuestionnaire(extracted, analysis);
+    if (q.changed) {
+      extracted = extract(session);
+      analysis = analyze(extracted.blocks, overrides);
+      const at = q.node ? extracted.blocks.findIndex((b) => b.node === q.node) : -1;
+      for (const r of q.report) early.push(at >= 0 ? { ...r, blockId: at } : r);
+    } else early.push(...q.report);
+  }
   const t1 = now();
 
   const formatted = formatDocument(session, extracted, analysis, profile);
+  formatted.report.unshift(...early);
   const t2 = now();
 
   // A provisional number holds the width of each contents page number while

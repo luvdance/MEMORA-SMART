@@ -7,8 +7,9 @@
 import { NS, isW, child, children, wAttr, createW, setChild, setProp, removeChildren, ensureProps, elementChildren, local, byTag } from "./xml.js";
 import { forEachRun } from "./extract.js";
 import { installStyles, textWidthTwips, twips, isSymbolFont } from "./styles.js";
-import { trim, collapseSpaces, normaliseNumberGap, recase, toTitleCase, removePageBreaks, appendWithBreak, innerTabsToSpaces } from "./textedit.js";
-import { buildTocField, paragraph, textParagraph } from "./fields.js";
+import { trim, collapseSpaces, normaliseNumberGap, recase, toTitleCase, removePageBreaks, appendWithBreak, innerTabsToSpaces, replaceLeadingNumber } from "./textedit.js";
+import { buildTocField, paragraph, textParagraph, tcFieldRuns, removeTcFields } from "./fields.js";
+import { fontMetrics, textWidth } from "./metrics.js";
 import { applySections } from "./sections.js";
 import { PAPER } from "./profiles.js";
 import { styleResolver, themeFonts } from "./layout.js";
@@ -233,7 +234,7 @@ export function formatDocument(session, extracted, analysis, profile) {
 
   const roleOf = new Map(); // DOM node -> { role, id }
   const removed = new Set();
-  const counts = { trimmed: 0, runs: 0, gaps: 0, recased: 0, breaks: 0, blanks: 0, joined: 0 };
+  const counts = { trimmed: 0, runs: 0, gaps: 0, recased: 0, breaks: 0, blanks: 0, joined: 0, centred: 0, renumbered: [] };
 
   // Roles that begin a new page.
   const lastChapter = items.reduce((n, it, i) => (it.role === "chapter" ? i : n), -1);
@@ -245,6 +246,15 @@ export function formatDocument(session, extracted, analysis, profile) {
     return i === analysis.zones.mainStart && i > 0;
   };
 
+  // Paragraphs of the abstract page (Keywords line included).
+  const abstractSet = new Set();
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].zone !== "prelim" || !["body", "list_item", "preserve", "minor"].includes(items[i].role)) continue;
+    if (prelimKindAt(items, i) === "abstract" && blocks[i].kind === "p") abstractSet.add(i);
+  }
+  // Heading numbers that repeat or skip, put back in order.
+  const renumber = H.renumber !== false ? planRenumber(blocks, items, analysis) : new Map();
+
   // --- A. Per-block formatting --------------------------------------------
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
@@ -254,7 +264,7 @@ export function formatDocument(session, extracted, analysis, profile) {
     roleOf.set(p, { role, id: i });
 
     if (b.kind === "table") {
-      formatTable(p, profile, ids, it.zone, report);
+      if (formatTable(p, profile, ids, it.zone, report)) counts.tablesFitted = (counts.tablesFitted || 0) + 1;
       continue;
     }
     for (const n of byTag(p, NS.w, "lastRenderedPageBreak")) removeNode(n);
@@ -273,6 +283,14 @@ export function formatDocument(session, extracted, analysis, profile) {
       const pPr = ensureProps(p, "pPr");
       removeChildren(pPr, "outlineLvl", "pageBreakBefore");
       if (!child(pPr, "pStyle") || /^heading|title/i.test(b.styleName)) setProp(pPr, "pPr", "pStyle", { val: ids.cover });
+      removeTcFields(p);
+      if (profile.cover?.center !== false) {
+        // Every line of a title page sits in the centre.
+        removeChildren(pPr, "ind", "tabs");
+        setProp(pPr, "pPr", "jc", { val: "center" });
+        if (C.spaces) trim(p);
+        counts.centred++;
+      }
       counts.runs += cleanRuns(p, { sizes: false, colours: C.colours });
       continue;
     }
@@ -282,6 +300,15 @@ export function formatDocument(session, extracted, analysis, profile) {
       const pPr = ensureProps(p, "pPr");
       removeChildren(pPr, "outlineLvl");
       if (/^heading|title/i.test(b.styleName)) setProp(pPr, "pPr", "pStyle", { val: ids.normal });
+      continue;
+    }
+    if (abstractSet.has(i)) {
+      resetParagraph(p, ids.abstract, []);
+      counts.runs += cleanRuns(p, { sizes: true, colours: C.colours });
+      if (C.spaces) {
+        trim(p);
+        collapseSpaces(p);
+      }
       continue;
     }
     if (role === "preserve") {
@@ -312,7 +339,16 @@ export function formatDocument(session, extracted, analysis, profile) {
     }
     if (heading && (it.number || /^\d/.test(b.text)) && (role === "h1" || role === "h2" || role === "h3")) {
       if (normaliseNumberGap(p)) counts.gaps++;
+      const fix = renumber.get(i);
+      if (fix && replaceLeadingNumber(p, fix)) {
+        counts.renumbered.push(`${it.number} → ${fix}`);
+        it.renumberedFrom = it.number;
+        it.number = fix;
+        it.numberMismatch = false;
+        it.text = it.text.replace(/^\s*\d{1,2}(?:\.\d{1,2})+/, fix);
+      }
     }
+    if (heading) removeTcFields(p);
     if (heading) {
       const spec = role === "h1" ? H.h1 : role === "h2" ? H.h2 : role === "h3" ? H.h3 : null;
       if (spec && spec.case === "title" && recase(p, toTitleCase)) counts.recased++;
@@ -336,6 +372,41 @@ export function formatDocument(session, extracted, analysis, profile) {
       items[i].joinedTitle = items[j].text;
       counts.joined++;
     }
+  }
+
+  // --- B2. The abstract as one paragraph -----------------------------------
+  if (profile.abstract?.singleParagraph) {
+    const parts = [...abstractSet].filter((i) => !removed.has(i) && blocks[i].kind === "p" && !items[i].role.startsWith("empty"));
+    const body = parts.filter((i) => !/^\s*key\s*-?\s*words?\b/i.test(blocks[i].text));
+    if (body.length > 1) {
+      const first = blocks[body[0]].node;
+      let merged = 0;
+      for (const i of body.slice(1)) {
+        const p = blocks[i].node;
+        if (child(child(p, "pPr"), "sectPr")) continue;
+        const space = createW(doc, "r");
+        const t = createW(doc, "t");
+        t.setAttribute("xml:space", "preserve");
+        t.appendChild(doc.createTextNode(" "));
+        space.appendChild(t);
+        first.appendChild(space);
+        for (const c of Array.from(p.childNodes)) {
+          if (!isW(c, "pPr")) first.appendChild(c);
+        }
+        if (removeParagraph(p)) {
+          removed.add(i);
+          merged++;
+        }
+      }
+      if (merged) fixed("abstract", `Joined the abstract into one paragraph (it was ${merged + 1}).`, merged);
+    }
+    if (parts.length) fixed("abstract", `Set the abstract in ${profile.abstract.size || profile.text.size} pt, ${spacingName(profile.abstract.lineSpacing ?? 1)} spacing, ${profile.abstract.align === "left" ? "left-aligned" : "justified"}.`);
+  }
+
+  // --- B3. Signature lines on the declaration and certification pages ------
+  if (profile.signatures?.align !== false) {
+    const lined = alignSignatures(blocks, items, removed, profile, ids);
+    if (lined) fixed("signatures", `Lined up ${lined} signature and date line${lined > 1 ? "s" : ""} so every signee's “Signature” and “Date” sit under their lines.`, lined);
   }
 
   // --- C. Blank lines and manual page breaks -------------------------------
@@ -444,12 +515,281 @@ export function formatDocument(session, extracted, analysis, profile) {
   if (headingCount) fixed("headings", `Applied the heading hierarchy to ${headingCount} heading${headingCount > 1 ? "s" : ""} and kept each one with the text that follows it.`, headingCount);
   if (counts.joined) fixed("headings", `Joined ${counts.joined} chapter number${counts.joined > 1 ? "s" : ""} and title${counts.joined > 1 ? "s" : ""} into one heading.`, counts.joined);
   if (counts.gaps) fixed("headings", `Evened out the space after ${counts.gaps} heading number${counts.gaps > 1 ? "s" : ""}.`, counts.gaps);
+  if (counts.renumbered.length) {
+    const n = counts.renumbered.length;
+    const shown = counts.renumbered.slice(0, 4).join(", ") + (n > 4 ? ", …" : "");
+    fixed("numbering", `Renumbered ${n} heading${n > 1 ? "s" : ""} so the numbers run in order (${shown}).`, n);
+  }
+  if (counts.centred) fixed("cover", `Centred all ${counts.centred} line${counts.centred > 1 ? "s" : ""} of the title page.`, counts.centred);
+  if (counts.tablesFitted) fixed("tables", `Fitted ${counts.tablesFitted} table${counts.tablesFitted > 1 ? "s" : ""} to their content: columns sized to their text, numbers centred, text aligned left.`, counts.tablesFitted);
   if (counts.recased) fixed("headings", `Changed ${counts.recased} heading${counts.recased > 1 ? "s" : ""} to title case.`, counts.recased);
   if (counts.blanks) fixed("spacing", `Removed ${counts.blanks} blank line${counts.blanks > 1 ? "s" : ""} used for spacing.`, counts.blanks);
   if (counts.breaks) fixed("layout", `Removed ${counts.breaks} manual page break${counts.breaks > 1 ? "s" : ""} that would have left blank pages.`, counts.breaks);
   if (counts.runs) fixed("typography", `Cleared ${counts.runs} pieces of mixed font, size or colour formatting.`, counts.runs);
 
   return { report, roleOf, removed, toc: contents, sections };
+}
+
+// ---------------------------------------------------------------------------
+// Heading numbers
+// ---------------------------------------------------------------------------
+
+/**
+ * Plan new numbers for typed heading numbers that repeat, skip or carry the
+ * wrong chapter ("3.9, 3.9, 3.10" -> "3.9, 3.10, 3.11"). Each chapter keeps
+ * its own way of starting (1.0 or 1.1). A chapter is left alone when its
+ * numbers follow a different scheme, when a level is skipped, or when a
+ * numbered line in it was not recognised as a heading (the "missing"
+ * number may be that line). Returns Map(blockIndex -> new number).
+ */
+function planRenumber(blocks, items, analysis) {
+  const plan = new Map();
+  if (!analysis.zones.chaptered) return plan;
+  const groups = [];
+  let cur = null;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.role === "chapter") {
+      cur = { chapterNo: it.chapterNo, heads: [], strayNumbered: false };
+      groups.push(cur);
+      continue;
+    }
+    if (!cur || it.zone !== "main") continue;
+    if (["h1", "h2", "h3"].includes(it.role)) {
+      if (it.number && !it.overridden && !blocks[i].numbered) cur.heads.push(i);
+    } else if (blocks[i].kind === "p" && blocks[i].words <= 25 && /^\d{1,2}\.\d{1,2}(\.\d{1,2})*\.?\s/.test(blocks[i].text)) {
+      cur.strayNumbered = true;
+    }
+  }
+  for (const g of groups) {
+    const c = g.chapterNo;
+    if (!c || g.heads.length < 2 || g.strayNumbered) continue;
+    const parts = g.heads.map((i) => items[i].number.split(".").map(Number));
+    const off = parts.filter((p) => p[0] !== c).length;
+    if (off > 2 && off / parts.length > 0.3) continue;
+    const counters = [];
+    const changes = new Map();
+    let prevDepth = 0;
+    let bad = false;
+    for (let k = 0; k < g.heads.length; k++) {
+      const p = parts[k];
+      const d = p.length - 1; // 1 for "1.1", 2 for "1.1.1"
+      if (d > prevDepth + 1) {
+        bad = true;
+        break;
+      }
+      const L = d - 1;
+      counters.length = L + 1;
+      counters[L] = counters[L] == null ? (p[d] === 0 ? 0 : 1) : counters[L] + 1;
+      prevDepth = d;
+      const expected = [c, ...counters].join(".");
+      if (expected !== items[g.heads[k]].number) changes.set(g.heads[k], expected);
+    }
+    if (bad || !changes.size || changes.size > Math.max(3, g.heads.length * 0.5)) continue;
+    for (const [k, v] of changes) plan.set(k, v);
+  }
+  return plan;
+}
+
+// ---------------------------------------------------------------------------
+// Signature lines (declaration and certification pages)
+// ---------------------------------------------------------------------------
+
+const SIG_LINE_RE = /(_{4,}|\.{6,}|…{2,})/;
+const SIG_LABEL_RE = /^(signature|sign|signed|date|stamp|seal|sign(ature)?\s*(&|and|\/)\s*date|date\s*(&|and|\/)\s*sign(ature)?)\s*:?$/i;
+const SAFE_IN_ROW = new Set(["pPr", "r", "bookmarkStart", "bookmarkEnd", "proofErr", "permStart", "permEnd"]);
+const SAFE_IN_RUN = new Set(["rPr", "t", "tab", "lastRenderedPageBreak", "softHyphen"]);
+
+/** A row's pieces: [{ kind: "text" | "line", text, rPr }], or null when the paragraph holds anything but text and tabs. */
+function rowPieces(p) {
+  const chars = [];
+  for (let c = p.firstChild; c; c = c.nextSibling) {
+    if (c.nodeType !== 1) continue;
+    if (c.namespaceURI !== NS.w || !SAFE_IN_ROW.has(local(c))) return null;
+    if (!isW(c, "r")) continue;
+    const rPr = child(c, "rPr");
+    for (let k = c.firstChild; k; k = k.nextSibling) {
+      if (k.nodeType !== 1) continue;
+      if (k.namespaceURI !== NS.w || !SAFE_IN_RUN.has(local(k))) return null;
+      if (isW(k, "t")) for (const ch of k.textContent) chars.push({ ch, rPr });
+      else if (isW(k, "tab")) chars.push({ ch: "\t", rPr });
+    }
+  }
+  const text = chars.map((x) => x.ch).join("");
+  const pieces = [];
+  // Pieces are separated by tabs or by two or more spaces.
+  const re = /[^\t \u00a0]+(?: [^\t \u00a0]+)*/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const rPrAt = (i) => chars[i]?.rPr || null;
+    // A piece may hold a label and a line together ("Name ______").
+    let pos = m.index;
+    for (const part of m[0].split(SIG_LINE_RE)) {
+      const t = part.trim();
+      if (t) pieces.push({ kind: SIG_LINE_RE.test(t) && /^[_.…\s]+$/.test(t) ? "line" : "text", text: t, rPr: rPrAt(pos + part.indexOf(t)), char: t[0] });
+      pos += part.length;
+    }
+  }
+  return pieces;
+}
+
+function rewriteRow(p, parts, tabStops, styleId) {
+  const doc = p.ownerDocument;
+  for (const c of Array.from(p.childNodes)) {
+    if (c.nodeType === 1 && (isW(c, "pPr") || isW(c, "bookmarkStart") || isW(c, "bookmarkEnd"))) continue;
+    p.removeChild(c);
+  }
+  for (const part of parts) {
+    const r = createW(doc, "r");
+    if (part.rPr) r.appendChild(part.rPr.cloneNode(true));
+    if (part.tab) r.appendChild(createW(doc, "tab"));
+    else {
+      const t = createW(doc, "t");
+      t.setAttribute("xml:space", "preserve");
+      t.appendChild(doc.createTextNode(part.text));
+      r.appendChild(t);
+    }
+    p.appendChild(r);
+  }
+  const pPr = ensureProps(p, "pPr");
+  removeChildren(pPr, "tabs", "ind", "jc", "numPr", "spacing");
+  // Every row of a signee block shares one style, so the rows sit evenly.
+  if (styleId) setProp(pPr, "pPr", "pStyle", { val: styleId });
+  setProp(pPr, "pPr", "spacing", { before: 0, after: 0 });
+  if (tabStops.length) {
+    const tabs = createW(doc, "tabs");
+    for (const s of tabStops) tabs.appendChild(createW(doc, "tab", s));
+    setChild(pPr, tabs, "pPr");
+  }
+  setProp(pPr, "pPr", "ind", { left: 0, right: 0, firstLine: 0 });
+  setProp(pPr, "pPr", "jc", { val: "left" });
+}
+
+/**
+ * Signee blocks are typed by hand: a name, spaces and tabs, then lines of
+ * underscores; under them "Signature" and "Date" pushed into place with more
+ * spaces. Every block gets the same columns: lines of even length ending at
+ * the right margin, each label centred under its line, names flush left.
+ * Returns the number of rows rewritten.
+ */
+function alignSignatures(blocks, items, removed, profile, ids) {
+  const W = textWidthTwips(profile);
+  const metrics = fontMetrics(profile.text.font);
+  const size = profile.text.size;
+  const tw = (s, bold) => Math.round(textWidth(s, size, bold, metrics) * 20);
+  const rows = [];
+  for (let i = 0; i < items.length; i++) {
+    if (removed.has(i) || blocks[i].kind !== "p" || items[i].zone !== "prelim" || blocks[i].empty) continue;
+    if (!["preserve", "body", "list_item"].includes(items[i].role)) continue;
+    if (!["declaration", "certification"].includes(prelimKindAt(items, i))) continue;
+    const pieces = rowPieces(blocks[i].node);
+    if (pieces && pieces.length) rows.push({ i, pieces });
+  }
+  // Line rows: [name?] line line ...
+  const isLineRow = (ps) => ps.some((x) => x.kind === "line") && ps.every((x, k) => x.kind === "line" || (k === 0 && x.kind === "text"));
+  const lineRows = rows.filter((r) => isLineRow(r.pieces));
+  if (!lineRows.length) return 0;
+
+  // Columns, shared by every signee: widest name decides where lines start.
+  // Names sit on the line rows and, in brackets, on the label rows under them.
+  const nameMax = Math.max(
+    0,
+    ...rows
+      .filter((r) => r.pieces.length > 1 && r.pieces[0].kind === "text" && !SIG_LABEL_RE.test(r.pieces[0].text))
+      .map((r) => tw(r.pieces[0].text, true)),
+  );
+  const layout = (k, named) => {
+    let cols;
+    if (!named) {
+      if (k === 1) cols = [{ start: 0, len: Math.round(W * 0.4) }];
+      else if (k === 2) cols = [{ start: 0, len: Math.round(W * 0.36) }, { start: Math.round(W * 0.7), len: W - Math.round(W * 0.7) }];
+      else {
+        const gap = Math.round(W * 0.05);
+        const len = Math.floor((W - gap * (k - 1)) / k);
+        cols = Array.from({ length: k }, (_, j) => ({ start: j * (len + gap), len }));
+      }
+      return cols;
+    }
+    const lens = k === 1 ? [0.32] : k === 2 ? [0.24, 0.2] : Array(k).fill(0.5 / k);
+    const gap = 0.05;
+    let x = W;
+    cols = [];
+    for (let j = lens.length - 1; j >= 0; j--) {
+      const len = Math.round(W * lens[j]);
+      cols.unshift({ start: x - len, len });
+      x -= len + Math.round(W * gap);
+    }
+    // Shrink the lines (never the names) when a long name needs the room.
+    const room = W - (nameMax + Math.round(W * 0.03));
+    const used = W - cols[0].start;
+    if (used > room && room > W * 0.3) {
+      const f = room / used;
+      cols = cols.map((c) => ({ start: Math.round(W - (W - c.start) * f), len: Math.round(c.len * f) }));
+    }
+    return cols;
+  };
+  const lineText = (ch, len) => {
+    const unit = Math.max(1, tw(ch === "…" ? "…" : ch, false));
+    return ch.repeat(Math.max(4, Math.floor(len / unit)));
+  };
+
+  let count = 0;
+  const done = new Set();
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    if (!isLineRow(row.pieces)) continue;
+    const named = row.pieces[0].kind === "text";
+    const lines = row.pieces.filter((x) => x.kind === "line");
+    const cols = layout(lines.length, named);
+    const parts = [];
+    if (named) parts.push({ text: row.pieces[0].text, rPr: row.pieces[0].rPr });
+    lines.forEach((ln, j) => {
+      parts.push({ tab: true, rPr: ln.rPr });
+      parts.push({ text: lineText(ln.char === "." ? "." : ln.char === "…" ? "…" : "_", cols[j].len), rPr: ln.rPr });
+    });
+    rewriteRow(blocks[row.i].node, parts, cols.map((c) => ({ val: "left", pos: c.start })), ids.list);
+    setProp(ensureProps(blocks[row.i].node, "pPr"), "pPr", "keepNext");
+    done.add(row.i);
+    count++;
+
+    // The rows under it: labels centred under the lines, then any lines that
+    // carry on the name ("Nursing Officer 2)", "(External Supervisor)").
+    for (let q = r + 1; q < rows.length && q <= r + 3; q++) {
+      const next = rows[q];
+      if (next.i - rows[q - 1].i > 3 || isLineRow(next.pieces) || next.pieces.some((x) => x.kind === "line")) break;
+      const texts = next.pieces;
+      if (texts.some((x) => x.text.split(/\s+/).length > 8)) break;
+      const labelAt = texts.map((x) => SIG_LABEL_RE.test(x.text));
+      const nLabels = labelAt.filter(Boolean).length;
+      let nameParts = [];
+      let labels = [];
+      if (nLabels) {
+        const firstLabel = labelAt.indexOf(true);
+        nameParts = texts.slice(0, firstLabel);
+        labels = texts.slice(firstLabel);
+      } else if (texts.length === lines.length + (named ? 1 : 0) && texts.length > 1) {
+        nameParts = named ? texts.slice(0, 1) : [];
+        labels = texts.slice(named ? 1 : 0);
+      } else if (texts.length === 1 && named) {
+        // A line that carries on the name: plain text, flush left.
+        rewriteRow(blocks[next.i].node, [{ text: texts[0].text, rPr: texts[0].rPr }], [], ids.list);
+        done.add(next.i);
+        count++;
+        continue;
+      } else break;
+      if (labels.length > cols.length) break;
+      const out = [];
+      if (nameParts.length) out.push({ text: nameParts.map((x) => x.text).join(" "), rPr: nameParts[0].rPr });
+      labels.forEach((l) => {
+        out.push({ tab: true, rPr: l.rPr });
+        out.push({ text: l.text, rPr: l.rPr });
+      });
+      rewriteRow(blocks[next.i].node, out, cols.map((c) => ({ val: "center", pos: c.start + Math.round(c.len / 2) })), ids.list);
+      done.add(next.i);
+      count++;
+    }
+  }
+  return count;
 }
 
 function spacingName(v) {
@@ -545,6 +885,10 @@ function formatTable(tbl, profile, ids, zone, report) {
     }
   }
 
+  if (!structural && zone === "cover" && profile.cover?.center !== false) {
+    setProp(tblPr, "tblPr", "jc", { val: "center" });
+    removeChildren(tblPr, "tblInd");
+  }
   for (const p of byTag(tbl, NS.w, "p")) {
     if (!structural) {
       cleanRuns(p, { sizes: false, colours: profile.cleanup.colours });
@@ -559,6 +903,129 @@ function formatTable(tbl, profile, ids, zone, report) {
     cleanRuns(p, { sizes: true, colours: profile.cleanup.colours });
     trim(p);
   }
+  if (!structural) return false;
+  let changed = false;
+  if (TB.autoFit !== false) changed = fitColumns(tbl, profile) || changed;
+  if (TB.alignCells !== false) changed = alignCells(tbl) || changed;
+  return changed;
+}
+
+/** Cells of a table as a grid: [{ tc, row, col, span, merged }]. Null when the table is not a plain grid. */
+function tableCells(tbl) {
+  const rows = children(tbl, "tr");
+  const out = [];
+  for (let r = 0; r < rows.length; r++) {
+    let col = 0;
+    const cells = [];
+    for (const tc of children(rows[r], "tc")) {
+      const tcPr = child(tc, "tcPr");
+      const span = Number(wAttr(child(tcPr, "gridSpan"), "val") || 1);
+      const vm = child(tcPr, "vMerge");
+      cells.push({ tc, row: r, col, span, merged: !!vm && wAttr(vm, "val") !== "restart" });
+      col += span;
+    }
+    out.push(cells);
+  }
+  return out;
+}
+
+const CELL_PADDING = 216 + 40; // Word's default left + right cell margins, and a little air
+
+/**
+ * Size each column to its content: no column narrower than its longest
+ * word, extra room shared out by how much text each column holds. Writes
+ * fixed widths so Word keeps them. Returns true when widths changed.
+ */
+function fitColumns(tbl, profile) {
+  if (byTag(tbl, NS.w, "tbl").length || byTag(tbl, NS.w, "drawing").length || byTag(tbl, NS.w, "pict").length) return false;
+  const grid = child(tbl, "tblGrid");
+  const cols = children(grid, "gridCol");
+  if (cols.length < 2) return false;
+  const rows = tableCells(tbl);
+  const n = cols.length;
+  const metrics = fontMetrics(profile.text.font);
+  const size = profile.tables.fontSize;
+  const minW = new Array(n).fill(CELL_PADDING + 200);
+  const prefW = new Array(n).fill(CELL_PADDING + 200);
+  rows.forEach((cells, r) => {
+    for (const c of cells) {
+      if (c.merged || c.span !== 1 || c.col >= n) continue;
+      const bold = r === 0;
+      for (const p of children(c.tc, "p")) {
+        const text = paragraphText(p);
+        if (!text) continue;
+        const longest = Math.max(0, ...text.split(/\s+/).map((w) => textWidth(w, size, bold, metrics)));
+        const whole = textWidth(text, size, bold, metrics);
+        minW[c.col] = Math.max(minW[c.col], Math.round(longest * 20) + CELL_PADDING);
+        prefW[c.col] = Math.max(prefW[c.col], Math.round(whole * 20) + CELL_PADDING);
+      }
+    }
+  });
+  const maxW = textWidthTwips(profile);
+  const current = cols.reduce((s, c) => s + (Number(wAttr(c, "w")) || 0), 0);
+  const sumMin = minW.reduce((a, b) => a + b, 0);
+  const sumPref = prefW.reduce((a, b) => a + b, 0);
+  // A table already spanning the page keeps the full width; a narrow one
+  // grows only as far as its content needs.
+  const target = current >= maxW * 0.9 || sumPref > maxW ? maxW : Math.min(maxW, Math.max(sumPref, current));
+  let widths;
+  if (sumPref <= target) widths = prefW.map((p) => p + ((target - sumPref) * p) / sumPref);
+  else if (sumMin <= target) {
+    const flex = prefW.map((p, i) => p - minW[i]);
+    const sumFlex = flex.reduce((a, b) => a + b, 0) || 1;
+    widths = minW.map((m, i) => m + ((target - sumMin) * flex[i]) / sumFlex);
+  } else widths = minW.map((m) => (m * target) / sumMin);
+  widths = widths.map((w) => Math.floor(w));
+  widths[n - 1] += target - widths.reduce((a, b) => a + b, 0);
+  if (widths.every((w, i) => Math.abs(w - (Number(wAttr(cols[i], "w")) || 0)) < 20)) return false;
+
+  cols.forEach((c, i) => c.setAttributeNS(NS.w, "w:w", String(widths[i])));
+  for (const cells of rows) {
+    for (const c of cells) {
+      let w = 0;
+      for (let k = 0; k < c.span; k++) w += widths[c.col + k] || 0;
+      const tcPr = ensureProps(c.tc, "tcPr");
+      setProp(tcPr, "tcPr", "tcW", { w, type: "dxa" });
+    }
+  }
+  const tblPr = ensureProps(tbl, "tblPr");
+  setProp(tblPr, "tblPr", "tblW", { w: target, type: "dxa" });
+  setProp(tblPr, "tblPr", "tblLayout", { type: "fixed" });
+  return true;
+}
+
+const NUMERIC_CELL = /^[-+−]?\(?[\d.,]+\)?\s*%?(\s*\(\s*[\d.,]+\s*%?\s*\))?$/;
+const SHORT_CELL = /^(.{1,4}|yes|no|true|false|male|female|total|nil|n\/a|[✓✔√×✗xX☐□]+)$/i;
+
+/**
+ * Centre the header row and columns of numbers or short answers (SA, A, D,
+ * Yes, ✓); align columns of words left. Every cell is centred vertically.
+ */
+function alignCells(tbl) {
+  const rows = tableCells(tbl);
+  if (rows.length < 2) return false;
+  const bodyRows = rows.slice(1);
+  const score = {};
+  for (const cells of bodyRows) {
+    for (const c of cells) {
+      if (c.merged || c.span !== 1) continue;
+      const text = children(c.tc, "p").map(paragraphText).join(" ").trim();
+      if (!text) continue;
+      const s = (score[c.col] ||= { short: 0, all: 0 });
+      s.all++;
+      if (NUMERIC_CELL.test(text) || SHORT_CELL.test(text)) s.short++;
+    }
+  }
+  const centred = (col) => score[col] && score[col].short / score[col].all >= 0.7;
+  rows.forEach((cells, r) => {
+    for (const c of cells) {
+      const tcPr = ensureProps(c.tc, "tcPr");
+      setProp(tcPr, "tcPr", "vAlign", { val: "center" });
+      const jc = r === 0 || (c.span === 1 && centred(c.col)) ? "center" : "left";
+      for (const p of children(c.tc, "p")) setProp(ensureProps(p, "pPr"), "pPr", "jc", { val: jc });
+    }
+  });
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -717,10 +1184,15 @@ function buildContents(doc, body, blocks, items, removed, profile, ids, analysis
     }
 
     const entries = kind === "toc" ? [] : null; // toc entries are collected after all insertions
+    // Contents: chapters, preliminary pages, references and appendices come
+    // from TC entries (level 1 for chapters, 9 for the rest); 1.1 headings
+    // and below come from the heading styles. "\n 1-1" leaves chapter lines
+    // without a page number. Lists of tables and figures use level 9 too, so
+    // their lines are flush left and not bold.
     const code =
       kind === "toc"
-        ? `TOC \\o "1-${opts.depth || 3}" \\h \\z \\u`
-        : `TOC \\h \\z \\t "${spec.styleName},1"`;
+        ? `TOC \\o "2-${Math.max(2, opts.depth || 3)}" \\f \\h \\z \\u${opts.chapterPageNumbers ? "" : ' \\n "1-1"'}`
+        : `TOC \\h \\z \\t "${spec.styleName},9"`;
     const field = buildTocField(doc, {
       code,
       entries: entries || [],
@@ -746,7 +1218,7 @@ function buildContents(doc, body, blocks, items, removed, profile, ids, analysis
   }
 
   // Fill the lists with their entries now that every heading is in place.
-  for (const list of out.lists) fillList(doc, body, list, roleOf, ids, profile);
+  for (const list of out.lists) fillList(doc, body, list, roleOf, ids, profile, items);
   return out;
 }
 
@@ -755,24 +1227,71 @@ function isInside(node, ancestor) {
   return false;
 }
 
-/** Entries for a list, read from the formatted document in order. */
-export function listEntries(body, kind, roleOf, depth) {
+const caseAs = (spec, text) => (spec?.case === "upper" ? text.toUpperCase() : text);
+
+/** "CHAPTER ONE: INTRODUCTION" for a chapter heading (joined, inline or with its title on the next line). */
+function chapterLine(el, it, profile, roleOf) {
+  const raw = (it?.text || paragraphText(el)).trim();
+  const m = /^(chapter\s+[a-z0-9]+)/i.exec(raw);
+  const label = (m ? m[1] : raw).replace(/[\s:.\-–—]+$/, "");
+  let title = it?.joinedTitle || it?.inlineTitle || "";
+  if (!title) {
+    // The title on its own line (chapter number and title not joined).
+    let n = el.nextSibling;
+    for (let k = 0; n && k < 4; n = n.nextSibling) {
+      if (n.nodeType !== 1 || !isW(n, "p")) continue;
+      k++;
+      const t = paragraphText(n);
+      if (!t) continue;
+      if (roleOf.get(n)?.role === "chapter_title") title = t;
+      break;
+    }
+  }
+  title = title.replace(/^[\s:.\-–—]+/, "").trim();
+  return caseAs(profile.headings.chapter, title ? `${label}: ${title}` : label);
+}
+
+/**
+ * Entries for a list, read from the formatted document in order. For the
+ * contents page each entry says whether it comes from a TC field (tc) and
+ * whether it shows a page number.
+ */
+export function listEntries(body, kind, roleOf, depth, { items = [], profile } = {}) {
   const entries = [];
-  const levelOf = {
-    chapter: 1, prelim_heading: 1, references_heading: 1, appendix_heading: 1, chapter_title: 1,
-    h1: 2, h2: 3, h3: 4,
-  };
+  if (kind !== "toc") {
+    for (const el of elementChildren(body)) {
+      const info = isW(el, "p") && roleOf.get(el);
+      if (info && ((kind === "lot" && info.role === "caption_table") || (kind === "lof" && info.role === "caption_figure"))) {
+        entries.push({ node: el, text: paragraphText(el), level: 9 });
+      }
+    }
+    return entries;
+  }
+  const H = profile.headings;
+  const noChapterPage = !profile.contents.chapterPageNumbers;
+  const infos = [...roleOf.values()];
+  const titleHeading = infos.some((info) => info.role === "prelim_heading" && items[info.id]?.prelimKind === "title_page");
+  let titleDone = titleHeading;
+  const levelOf = { h1: 2, h2: 3, h3: 4 };
   for (const el of elementChildren(body)) {
     if (!isW(el, "p")) continue;
     const info = roleOf.get(el);
     if (!info) continue;
-    if (kind === "toc") {
-      const lvl = levelOf[info.role];
-      if (!lvl || lvl > depth) continue;
-      if (info.role === "chapter_title" && !info.separateTitle) continue;
-      entries.push({ node: el, text: paragraphText(el), level: lvl });
-    } else if ((kind === "lot" && info.role === "caption_table") || (kind === "lof" && info.role === "caption_figure")) {
-      entries.push({ node: el, text: paragraphText(el), level: 1 });
+    const it = info.id != null ? items[info.id] : null;
+    const r = info.role;
+    if (r === "cover") {
+      if (!titleDone && paragraphText(el)) {
+        titleDone = true;
+        entries.push({ node: el, text: caseAs(H.prelim, "Title Page"), level: 9, tc: true });
+      }
+    } else if (r === "chapter") {
+      entries.push({ node: el, text: chapterLine(el, it, profile, roleOf), level: 1, tc: true, noPage: noChapterPage });
+    } else if (r === "prelim_heading") {
+      entries.push({ node: el, text: caseAs(H.prelim, paragraphText(el)), level: 9, tc: true });
+    } else if (r === "references_heading" || r === "appendix_heading") {
+      entries.push({ node: el, text: caseAs(H.chapter, paragraphText(el)), level: 9, tc: true });
+    } else if (levelOf[r] && levelOf[r] <= depth) {
+      entries.push({ node: el, text: paragraphText(el), level: levelOf[r] });
     }
   }
   return entries;
@@ -791,10 +1310,19 @@ export function paragraphText(p) {
   return s.replace(/\s+/g, " ").trim();
 }
 
-function fillList(doc, body, list, roleOf, ids, profile) {
-  const join = profile.headings.joinChapterTitle;
-  for (const [node, info] of roleOf) if (info.role === "chapter_title") info.separateTitle = !join && node.parentNode;
-  const entries = listEntries(body, list.kind, roleOf, profile.contents.depth || 3);
+function fillList(doc, body, list, roleOf, ids, profile, items) {
+  const entries = listEntries(body, list.kind, roleOf, profile.contents.depth || 3, { items, profile });
+  // The contents field reads chapters, preliminary pages, references and
+  // appendices from TC entries placed in those paragraphs.
+  if (list.kind === "toc") {
+    for (const e of entries) {
+      if (!e.tc) continue;
+      removeTcFields(e.node);
+      const pPr = child(e.node, "pPr");
+      const before = pPr ? pPr.nextSibling : e.node.firstChild;
+      for (const r of tcFieldRuns(doc, e.text, e.level)) e.node.insertBefore(r, before);
+    }
+  }
   // Remove the placeholder paragraphs and write the real field.
   const after = list.lastNode.nextSibling;
   const parent = list.lastNode.parentNode;
@@ -805,10 +1333,11 @@ function fillList(doc, body, list, roleOf, ids, profile) {
     if (n === list.lastNode) break;
     n = next;
   }
-  const styleFor = (lvl) => (list.kind === "toc" ? (lvl === 1 ? ids.toc1 : lvl === 2 ? ids.toc2 : ids.toc3) : ids.tof);
+  const byLevel = { 1: ids.toc1, 2: ids.toc2, 3: ids.toc3, 4: ids.toc4, 9: ids.toc9 };
+  const styleFor = (lvl) => byLevel[lvl] || ids.toc3;
   const field = buildTocField(doc, {
     code: list.code,
-    entries: entries.map((e) => ({ text: e.text, level: e.level, page: null })),
+    entries: entries.map((e) => ({ text: e.text, level: e.level, page: null, noPage: e.noPage })),
     styleFor,
     emptyText: "Right-click here and choose Update Field to build this list.",
   });
