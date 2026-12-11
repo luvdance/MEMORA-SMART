@@ -69,7 +69,9 @@ function App() {
       <Route path="/content-creation" element={<LeadMagnetContentCreation />} />
       <Route path="/digital-skills" element={<LeadMagnetComputerSkills />} />
       <Route path="/library" element={<Library />} />
-      <Route path="/projectpilot" element={<ProjectPilot />} />
+      <Route path="/project-pilot" element={<ProjectPilot />} />
+      {/* The old address keeps working. */}
+      <Route path="/projectpilot" element={<Navigate to="/project-pilot" replace />} />
 
       <Route
         path="/memotify/*"

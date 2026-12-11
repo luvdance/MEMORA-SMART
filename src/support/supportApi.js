@@ -47,7 +47,7 @@ export function appForPath(path) {
   if (path.startsWith("/academy")) return "academy";
   if (path.startsWith("/memotify")) return "memotify";
   if (path.startsWith("/pixels")) return "pixels";
-  if (/^\/(projectpilot|dashboard\/project-formatter)/.test(path)) return "projectpilot";
+  if (/^\/(project-?pilot|dashboard\/project-(pilot|formatter))/.test(path)) return "projectpilot";
   if (path.startsWith("/library")) return "library";
   if (path.startsWith("/dashboard")) return "dashboard";
   return "site";
@@ -58,7 +58,7 @@ export const APP_NAMES = {
   academy: "Academy",
   memotify: "Memotify",
   pixels: "Memora Pixels",
-  projectpilot: "ProjectPilot",
+  projectpilot: "Project Pilot",
   library: "Library",
   dashboard: "Dashboard",
   site: "Website",

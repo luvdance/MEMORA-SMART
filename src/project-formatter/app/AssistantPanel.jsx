@@ -289,7 +289,7 @@ export default function AssistantPanel({ file, result, profile, docKey, getTexts
             </span>
             <div>
               <h3>Project assistant</h3>
-              <p>Tell it what your supervisor asked for. It finds the right places and the formatter makes the changes after you check them.</p>
+              <p>Tell it what your supervisor asked for. It finds the right places and Project Pilot makes the changes after you check them.</p>
             </div>
           </div>
           {quota && quota.limit != null && (

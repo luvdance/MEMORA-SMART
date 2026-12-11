@@ -1,9 +1,15 @@
 import { Link } from "react-router-dom";
 import useSEO from "../hooks/useSEO";
 import routeMeta from "../seo/routeMeta";
+import { useAuth } from "../context/AuthContext";
+import { authPathFor } from "../utils/authReturn";
 import "./PilotLandingPage.css";
 
-const APP = "/dashboard/project-formatter";
+// The app itself: signed-in users only (the dashboard is a protected route).
+const APP = "/dashboard/project-pilot";
+// Signed out: create an account first, then land in the app.
+const SIGN_UP = `${authPathFor(APP)}&mode=signup`;
+const LOG_IN = authPathFor(APP);
 
 const STEPS = [
   {
@@ -44,13 +50,15 @@ const CHECKS = [
 ];
 
 export default function PilotLandingPage() {
-  useSEO(routeMeta["/projectpilot"]);
+  useSEO(routeMeta["/project-pilot"]);
+  const { user } = useAuth();
+  const go = user ? APP : SIGN_UP;
 
   return (
     <div className="pl">
       <header className="pl-nav">
         <div className="pl-wrap pl-nav__inner">
-          <Link to="/projectpilot" className="pl-brand">
+          <Link to="/project-pilot" className="pl-brand">
             <span className="pl-brand__mark" aria-hidden="true">¶</span>
             <span>
               <strong>Project Pilot</strong>
@@ -62,7 +70,7 @@ export default function PilotLandingPage() {
             <a href="#what">What it formats</a>
             <a href="#checks">Checks</a>
           </nav>
-          <Link to={APP} className="pl-btn pl-btn--primary">Open the formatter</Link>
+          <Link to={go} className="pl-btn pl-btn--primary">{user ? "Open Project Pilot" : "Sign up free"}</Link>
         </div>
       </header>
 
@@ -78,10 +86,17 @@ export default function PilotLandingPage() {
                 A 150-page project takes a few seconds.
               </p>
               <div className="pl-hero__actions">
-                <Link to={APP} className="pl-btn pl-btn--primary pl-btn--lg">Format a document</Link>
+                <Link to={go} className="pl-btn pl-btn--primary pl-btn--lg">{user ? "Format a document" : "Sign up and format"}</Link>
                 <a href="#how" className="pl-btn pl-btn--ghost pl-btn--lg">See how it works</a>
               </div>
-              <p className="pl-note">Works with .docx files. Your file stays on your device.</p>
+              <p className="pl-note">
+                Works with .docx files. Your file stays on your device.
+                {!user && (
+                  <>
+                    {" "}A free Memora Smart account is needed. Have one? <Link to={LOG_IN}>Log in</Link>.
+                  </>
+                )}
+              </p>
             </div>
 
             <figure className="pl-sheet" aria-label="Example of a formatted chapter page">
@@ -127,7 +142,7 @@ export default function PilotLandingPage() {
           <div className="pl-wrap">
             <h2>What it formats</h2>
             <p className="pl-section__lead">
-              The formatter follows rules, not guesses. When it is unsure what a line is,
+              Project Pilot follows rules, not guesses. When it is unsure what a line is,
               it marks it for you to check, and you can correct it with one click.
             </p>
             <dl className="pl-grid">
@@ -160,7 +175,7 @@ export default function PilotLandingPage() {
           <div className="pl-wrap">
             <h2>Ready to format your project?</h2>
             <p>Open your Word file and see every page before you download.</p>
-            <Link to={APP} className="pl-btn pl-btn--light pl-btn--lg">Open the formatter</Link>
+            <Link to={go} className="pl-btn pl-btn--light pl-btn--lg">{user ? "Open Project Pilot" : "Sign up free"}</Link>
           </div>
         </section>
       </main>

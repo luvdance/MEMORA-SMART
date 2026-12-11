@@ -90,7 +90,7 @@ function UploadView({ onFile, error, busy, fileName }) {
           <BrandMark size={72} glow />
         </div>
         <p className="pf-kicker">
-          <i className="fa-solid fa-graduation-cap" aria-hidden="true" /> Project Pilot formatter
+          <i className="fa-solid fa-graduation-cap" aria-hidden="true" /> Project Pilot
         </p>
         <h1>
           Format your project the way <span className="pf-grad">your department expects.</span>
@@ -384,10 +384,10 @@ export default function FormatterApp() {
           <Link to="/dashboard" className="pf-icon-btn" aria-label="Back to dashboard" title="Back to dashboard">
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
           </Link>
-          <Link to="/dashboard/project-formatter" className="pf-brand" onClick={newFile} title="Project Pilot">
+          <Link to="/dashboard/project-pilot" className="pf-brand" onClick={newFile} title="Project Pilot">
             <BrandMark size={30} />
             <span className="pf-brand__name">
-              Project Pilot <em>Formatter</em>
+              Project Pilot
             </span>
           </Link>
           {file && (

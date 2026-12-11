@@ -123,7 +123,7 @@ const PROJECTS = [
     img: shotPilot,
     desc: "Formats a final-year project in Word to a department's rules: headings, contents page, margins and page numbers. The file never leaves the device.",
     tags: ["JavaScript", "Word XML", "Web Workers"],
-    href: `${SITE}/projectpilot`,
+    href: `${SITE}/project-pilot`,
   },
   {
     title: "Typing Dojo",

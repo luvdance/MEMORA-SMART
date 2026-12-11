@@ -33,7 +33,9 @@ export default function Dashboard() {
       <Route path="my-works" element={<MyWorks />} />
       <Route path="profile" element={<Profile />} />
       <Route path="cv-builder" element={<CVBuilder />} />
-      <Route path="project-formatter" element={<Suspense fallback={null}><FormatterApp /></Suspense>} />
+      <Route path="project-pilot" element={<Suspense fallback={null}><FormatterApp /></Suspense>} />
+      {/* The old address keeps working. */}
+      <Route path="project-formatter" element={<Navigate to="/dashboard/project-pilot" replace />} />
       <Route path="web-builder" element={<ComingSoon name="Website Builder" />} />
       <Route path="app-builder" element={<ComingSoon name="Mobile App Builder" />} />
       {/* Data Analysis is now a course inside the Academy, not a standalone

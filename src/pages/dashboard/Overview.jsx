@@ -49,10 +49,10 @@ const apps = [
   },
   {
     icon: "fas fa-file-word",
-    name: "Project Formatter",
+    name: "Project Pilot",
     desc: "Open your project in Word format and get consistent headings, page numbers, contents pages and references, ready to print.",
     tag: "Live",
-    path: "/dashboard/project-formatter",
+    path: "/dashboard/project-pilot",
   },
 ];
 
@@ -61,7 +61,7 @@ const quickActions = [
   { icon: "fas fa-file-alt", label: "New CV", path: "/dashboard/cv-builder" },
   { icon: "fas fa-folder-open", label: "My Works", path: "/dashboard/my-works" },
   { icon: "fas fa-shield-alt", label: "ATS Check", path: "/ats-check" },
-  { icon: "fas fa-file-word", label: "Formatter", path: "/dashboard/project-formatter" },
+  { icon: "fas fa-file-word", label: "Project Pilot", path: "/dashboard/project-pilot" },
 ];
 
 /* Template carousel. The thumbnails are CSS mock-ups — tapping one opens the

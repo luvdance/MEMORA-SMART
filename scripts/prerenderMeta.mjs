@@ -100,7 +100,7 @@ function setLink(html, rel, href) {
 const ROUTE_ENTRIES = {
   "/cv-builder": "src/cv-builder/components/CVLanding.jsx",
   "/ats-check": "src/pages/ATSChecker.jsx",
-  "/projectpilot": "src/project-formatter/PilotLandingPage.jsx",
+  "/project-pilot": "src/project-formatter/PilotLandingPage.jsx",
   "/pricing": "src/pages/Pricing.jsx",
   "/memotify": "src/memotify/MemotifyApp.jsx",
   "/memotify/jobs": "src/memotify/MemotifyApp.jsx",

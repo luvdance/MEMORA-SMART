@@ -46,6 +46,10 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/projectpilot", "destination": "/project-pilot", "permanent": true },
+    { "source": "/dashboard/project-formatter", "destination": "/dashboard/project-pilot", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/api/support/:action",
@@ -92,8 +96,8 @@
       "destination": "/ats-check/index.html"
     },
     {
-      "source": "/projectpilot",
-      "destination": "/projectpilot/index.html"
+      "source": "/project-pilot",
+      "destination": "/project-pilot/index.html"
     },
     {
       "source": "/pricing",

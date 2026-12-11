@@ -35,7 +35,7 @@ const COLUMNS = [
     links: [
       { label: "CV Builder", to: "/cv-builder" },
       { label: "ATS Checker", to: "/ats-check" },
-      { label: "Project Pilot", to: "/projectpilot" },
+      { label: "Project Pilot", to: "/project-pilot" },
       { label: "Ebook Library", to: "/library" },
       { label: "Pricing", to: "/pricing" },
     ],

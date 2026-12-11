@@ -65,7 +65,7 @@ export const ROUTE_META = {
       "Paste your CV and see what an applicant tracking system sees. Find the formatting and keyword problems that get a CV filtered out before a person reads it.",
     type: "website",
   },
-  "/projectpilot": {
+  "/project-pilot": {
     title: "Project Pilot — Format Your Project the Way Your School Wants It",
     description:
       "Turn a finished project into a properly formatted document: chapters, headings, citations and the layout your department asks for.",
