@@ -239,7 +239,7 @@ export function installStyles(stylesDoc, profile, opts = {}) {
     id: ids.dedication,
     name: "PF Dedication",
     basedOn: ids.body,
-    build: (pPr) => paraProps(pPr, { line: bodyLine, after: T.spaceAfter, align: "center", widowControl: widow }),
+    build: (pPr) => paraProps(pPr, { line: bodyLine, after: T.spaceAfter, align: profile.prelims?.dedicationAlign || "justify", widowControl: widow }),
   });
   const A = profile.abstract || {};
   defineStyle(doc, {

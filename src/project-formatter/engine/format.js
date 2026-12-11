@@ -293,7 +293,8 @@ export function formatDocument(session, extracted, analysis, profile) {
         if (C.spaces) trim(p);
         counts.centred++;
       }
-      counts.runs += cleanRuns(p, { sizes: false, colours: C.colours });
+      // A label typed in white stays white (it is there for the contents list).
+      counts.runs += cleanRuns(p, { sizes: false, colours: C.colours && !b.invisible });
       continue;
     }
     if (role === "appendix") {

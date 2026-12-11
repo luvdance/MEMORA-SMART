@@ -271,7 +271,8 @@ function releaseTable(tbl) {
 export function settleTables({ profile, layout, relayout }) {
   const out = { layout, shrunk: 0, released: 0 };
   if (profile.tables?.keepTogether === false) return out;
-  let tall = tallTables(layout);  if (!tall.length) return out;
+  let tall = tallTables(layout);
+  if (!tall.length) return out;
   if (profile.tables?.shrinkToFit !== false) {
     const near = tall.filter((t) => tableHeight(t) <= pageHeight(t.section) * SHRINK_LIMIT);
     if (near.length) {
@@ -294,5 +295,196 @@ export function settleTables({ profile, layout, relayout }) {
     releaseTable(t.node);
     out.released++;
   }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Title page: the groups of lines fill the page
+//
+// A title page is groups of lines with blank lines between them: the title,
+// the author's name and number, the department, the month and year. When the
+// last group ends high on the page, the free space under it is shared out
+// between the gaps (half in the author's proportions, half evenly), so the
+// month and year sit near the bottom margin. When so many blank lines were
+// typed that the page runs onto a second one, the blank lines between the
+// groups give way to measured space, so it fits on one. The page is measured
+// again after the change; if it is not one page, the change is undone.
+
+const SPREAD_SLACK = 0.03; // of the page height, left free at the bottom
+const SPREAD_MIN = 18; // pt: less free space than this is left alone
+
+/** Paragraphs and tables laid out by hand on a title page: cover zone, and a "Title page" section. */
+function titlePages(items, removed) {
+  const out = [];
+  const cover = items.filter((it) => it.zone === "cover" && !removed.has(it.id)).map((it) => it.id);
+  if (cover.length) out.push(cover);
+  for (const h of items) {
+    if (h.role !== "prelim_heading" || h.prelimKind !== "title_page" || removed.has(h.id)) continue;
+    const ids = [h.id];
+    for (let j = h.id + 1; j < items.length; j++) {
+      const it = items[j];
+      if (it.zone !== "prelim" || it.role === "prelim_heading" || it.role === "toc_heading") break;
+      if (!removed.has(j)) ids.push(j);
+    }
+    out.push(ids);
+  }
+  return out;
+}
+
+const floats = (node) =>
+  byTag(node, NS.wp, "anchor").length > 0 ||
+  byTag(node, NS.w, "txbxContent").length > 0 ||
+  byTag(node, NS.v, "shape").some((s) => /position\s*:\s*absolute/.test(s.getAttribute("style") || ""));
+
+const pageBreakIn = (node) => byTag(node, NS.w, "br").some((br) => br.getAttributeNS(NS.w, "type") === "page");
+
+/** Plan the spread of one title page, or null when it is not a page to touch. */
+function planSpread(ids, items, blocks, layout) {
+  ids = ids.filter((i) => blocks[i].node.parentNode);
+  const nodes = new Set(ids.map((i) => blocks[i].node));
+  const span = pageSpans(layout);
+  let first = Infinity;
+  let last = -1;
+  for (const n of nodes) {
+    const s = span.get(n);
+    if (!s) continue;
+    first = Math.min(first, s[0]);
+    last = Math.max(last, s[1]);
+  }
+  if (last < 0 || last - first > 1) return null; // not laid out, or far longer than a page
+  for (let n = first; n <= last; n++) {
+    const pg = layout.pages[n];
+    if (!pg.items.length || pg.items.some((e) => !nodes.has(e.item.node))) return null; // shares its page
+  }
+  if (ids.some((i) => items[i].floating || blocks[i].floating || floats(blocks[i].node))) return null; // shapes placed by position
+  if (ids.some((i, k) => k < ids.length - 1 && blocks[i].kind === "p" && hasSectPr(blocks[i].node))) return null;
+
+  const blank = (i) => blocks[i].kind === "p" && items[i].role === "empty" && !hasSectPr(blocks[i].node) && !pageBreakIn(blocks[i].node);
+  // Groups of lines between blank lines.
+  const groups = [];
+  const gaps = [];
+  let cur = null;
+  let gap = [];
+  for (const i of ids) {
+    if (blank(i)) {
+      if (cur) gap.push(i);
+      continue;
+    }
+    if (blocks[i].kind === "p" && items[i].role === "empty") continue; // the line holding the break: stays
+    if (!cur || gap.length) {
+      if (cur) gaps.push(gap);
+      cur = [];
+      groups.push(cur);
+      gap = [];
+    }
+    cur.push(i);
+  }
+  if (groups.length < 2) return null;
+
+  const flowOf = new Map(layout.flow.map((f) => [f.node, f]));
+  const heightOf = (i) => {
+    const f = flowOf.get(blocks[i].node);
+    if (!f) return 0;
+    if (f.kind === "table") return f.rows.reduce((a, r) => a + r.height, 0);
+    return f.props.before + f.lines.reduce((a, l) => a + l.height, 0) + f.props.after;
+  };
+  const pg = layout.pages[first];
+  const contentH = pg.h - pg.margins.top - pg.margins.bottom;
+  const sizes = gaps.map((g) => g.reduce((a, i) => a + heightOf(i), 0));
+  const fit = last > first; // over a page: the blank lines between groups go
+  const drop = fit ? gaps.flat() : [];
+  const used = ids.reduce((a, i) => a + (drop.includes(i) ? 0 : heightOf(i)), 0);
+  const free = contentH - used - contentH * SPREAD_SLACK;
+  if (free < (fit ? 0 : SPREAD_MIN)) return null;
+
+  const total = sizes.reduce((a, b) => a + b, 0) || 1;
+  const steps = gaps.map((g, k) => {
+    const extra = free * (0.5 * (sizes[k] / total) + 0.5 / gaps.length);
+    const head = groups[k + 1][0];
+    // Space before the next group's first line; before a table it goes after the last blank line.
+    if (blocks[head].kind === "p") return { node: blocks[head].node, side: "before", pt: (flowOf.get(blocks[head].node)?.props.before || 0) + extra };
+    const lastBlank = g[g.length - 1];
+    if (fit) return null; // that blank line is about to go
+    return { node: blocks[lastBlank].node, side: "after", pt: (flowOf.get(blocks[lastBlank].node)?.props.after || 0) + extra };
+  });
+  if (steps.some((x) => !x)) return null;
+  return { first, last, nodes, steps, drop };
+}
+
+function applySpread(plan, blocks) {
+  const undo = [];
+  for (const { node, side, pt } of plan.steps) {
+    const pPr = ensureProps(node, "pPr");
+    const old = child(pPr, "spacing");
+    undo.push(() => {
+      const now = child(pPr, "spacing");
+      if (old) setChild(pPr, old, "pPr");
+      else if (now) pPr.removeChild(now);
+    });
+    // Every other spacing setting stays; this side is set in points (a size
+    // in lines or "auto" would win over it, so those go).
+    const attrs = {};
+    if (old) {
+      for (let a = 0; a < old.attributes.length; a++) {
+        const at = old.attributes[a];
+        const name = at.localName || at.name.replace(/^w:/, "");
+        if (name === side || name === `${side}Lines` || name === `${side}Autospacing`) continue;
+        attrs[name] = at.value;
+      }
+    }
+    attrs[side] = Math.round(pt * 20);
+    setProp(pPr, "pPr", "spacing", attrs);
+  }
+  for (const i of plan.drop) {
+    const node = blocks[i].node;
+    const parent = node.parentNode;
+    const next = node.nextSibling;
+    parent.removeChild(node);
+    undo.push(() => parent.insertBefore(node, next));
+  }
+  return () => {
+    for (const back of undo.reverse()) back();
+  };
+}
+
+/**
+ * After layout: spread each title page down its page. Returns { layout, spread, fitted }.
+ */
+export function spreadTitlePages({ blocks, items, removed, profile, layout, relayout }) {
+  const out = { layout, spread: 0, fitted: 0 };
+  if (profile.cover?.spread === false) return out;
+  const plans = titlePages(items, removed)
+    .map((ids) => planSpread(ids, items, blocks, layout))
+    .filter(Boolean);
+  if (!plans.length) return out;
+  const undo = plans.map((plan) => applySpread(plan, blocks));
+  const pages = layout.pages.length;
+  const saved = plans.reduce((a, p) => a + (p.last - p.first), 0);
+  out.layout = relayout();
+  // Each page must now be one page, and the rest of the document no longer.
+  const span = pageSpans(out.layout);
+  const onePage = (plan) => {
+    let want = -1;
+    return [...plan.nodes].every((n) => {
+      const s = span.get(n);
+      if (!s) return true;
+      if (want < 0) want = s[0];
+      return s[0] === want && s[1] === want;
+    });
+  };
+  const lengthOk = out.layout.pages.length === pages - saved;
+  let undone = 0;
+  plans.forEach((plan, k) => {
+    if (lengthOk && onePage(plan)) {
+      if (plan.drop.length) {
+        for (const i of plan.drop) removed.add(i);
+        out.fitted++;
+      } else out.spread++;
+    } else {
+      undo[k]();
+      undone++;
+    }
+  });
+  if (undone) out.layout = relayout();
   return out;
 }

@@ -135,6 +135,7 @@ export function runSegments(r, inherit = {}) {
     sz: child(rPr, "sz") ? Number(wAttr(child(rPr, "sz"), "val")) : inherit.sz || null,
     symbol: !!(fonts && SYMBOL_FONTS.test(wAttr(fonts, "ascii") || "")),
     vanish: !!flag("vanish", false),
+    white: /^(FFFFFF|white)$/i.test(wAttr(child(rPr, "color"), "val") || ""),
   };
   const out = [];
   let text = "";
@@ -301,6 +302,8 @@ export function paragraphInfo(p, styles) {
     sectPr: child(pPr, "sectPr"),
     tabs: (text.match(/\t/g) || []).length,
     empty: !clean && !pictures.length && !shapes && !hasMath,
+    // Typed in white: a label kept for the contents list ("TITLE PAGE" on a cover).
+    invisible: !!clean && segments.filter((sg) => sg.t && sg.t.trim()).every((sg) => sg.white),
   };
 }
 

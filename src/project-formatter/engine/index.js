@@ -12,7 +12,7 @@ import { analyze, ROLES } from "./analyze.js";
 import { formatDocument } from "./format.js";
 import { placeQuestionnaire } from "./questionnaire.js";
 import { layoutDocument } from "./layout.js";
-import { fitOnePage, settleTables } from "./keep.js";
+import { fitOnePage, settleTables, spreadTitlePages } from "./keep.js";
 import { validate } from "./validate.js";
 import { DEFAULT_PROFILE } from "./profiles.js";
 
@@ -101,6 +101,15 @@ export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, op
   layout = tables.layout;
   if (tables.shrunk) {
     formatted.report.push({ type: "fixed", check: "tables", message: `Made ${tables.shrunk} table${tables.shrunk > 1 ? "s" : ""} slightly smaller so ${tables.shrunk > 1 ? "each fits" : "it fits"} on one page.` });
+  }
+  // The title page's groups of lines fill the page, the month and year near the bottom.
+  const spread = spreadTitlePages({ blocks: extracted.blocks, items: analysis.items, removed: formatted.removed, profile, layout, relayout });
+  layout = spread.layout;
+  if (spread.spread) {
+    formatted.report.push({ type: "fixed", check: "cover", message: `Spaced out the title page${spread.spread > 1 ? "s" : ""} so the lines fill the page from top to bottom.` });
+  }
+  if (spread.fitted) {
+    formatted.report.push({ type: "fixed", check: "cover", message: `Fitted the title page${spread.fitted > 1 ? "s" : ""} on one page: the blank lines between its groups of lines became even spacing.` });
   }
 
   // Estimated page numbers into the contents page and lists. Word replaces

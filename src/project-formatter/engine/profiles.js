@@ -36,10 +36,10 @@ const UNIVERSITY = {
     keepWithNext: true,
     renumber: true, // fix heading numbers that repeat or skip (3.9, 3.9 -> 3.9, 3.10)
   },
-  cover: { center: true },
+  cover: { center: true, spread: true },
   abstract: { size: 10, lineSpacing: 1, align: "justify", singleParagraph: true },
   signatures: { align: true, compact: true, keepTogether: true },
-  prelims: { fitOnePage: true },
+  prelims: { fitOnePage: true, dedicationAlign: "justify" },
   pageNumbers: { enabled: true, position: "bottom-center", prelimRoman: true, hideOnTitle: true },
   contents: { toc: true, listOfTables: true, listOfFigures: true, depth: 3, chapterPageNumbers: false },
   tables: { center: true, fontSize: 11, lineSpacing: 1, repeatHeader: true, fitWidth: true, autoFit: true, alignCells: true, borders: "keep", keepRows: true, keepTogether: true, shrinkToFit: true, unfloat: true },

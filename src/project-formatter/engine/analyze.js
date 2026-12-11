@@ -322,7 +322,8 @@ export function analyze(blocks, overrides = {}) {
     }
 
     const pk = prelimKind(t);
-    if (pk && b.words <= 6) {
+    // A "TITLE PAGE" label typed in white on the cover is part of the cover, not a new page.
+    if (pk && b.words <= 6 && !(pk === "title_page" && b.invisible)) {
       set(i, pk === "toc" ? "toc_heading" : "prelim_heading", 0.97, `Standard preliminary page heading`, { prelimKind: pk });
       continue;
     }

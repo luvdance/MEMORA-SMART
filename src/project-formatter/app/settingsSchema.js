@@ -47,10 +47,12 @@ export const SETTINGS = [
     title: "Preliminary pages",
     controls: [
       { path: "cover.center", label: "Centre every line of the title page", type: "toggle" },
+      { path: "cover.spread", label: "Spread the title page down the page", hint: "Spaces the groups of lines so the last one (month and year) sits near the bottom", type: "toggle" },
       { path: "signatures.align", label: "Line up signatures and dates", hint: "Declaration and certification pages", type: "toggle" },
       { path: "signatures.compact", label: "Single spacing in signee blocks", hint: "Name, role, signature and date packed together", type: "toggle" },
       { path: "signatures.keepTogether", label: "Never split a signee across pages", type: "toggle" },
       { path: "prelims.fitOnePage", label: "Keep one-page sections on one page", hint: "Declaration, certification, dedication: closes up spacing when they run over", type: "toggle" },
+      { path: "prelims.dedicationAlign", label: "Dedication text", type: "select", options: [{ value: "justify", label: "Justified" }, { value: "center", label: "Centred" }, { value: "left", label: "Left" }] },
       { path: "abstract.singleParagraph", label: "Abstract as one paragraph", type: "toggle" },
       { path: "abstract.size", label: "Abstract text size", type: "select", options: [10, 11, 12].map((v) => ({ value: v, label: `${v} pt` })) },
       { path: "abstract.lineSpacing", label: "Abstract line spacing", type: "segmented", options: [{ value: 1, label: "1.0" }, { value: 1.5, label: "1.5" }, { value: 2, label: "2.0" }] },
