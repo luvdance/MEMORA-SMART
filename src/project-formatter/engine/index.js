@@ -12,6 +12,7 @@ import { analyze, ROLES } from "./analyze.js";
 import { formatDocument } from "./format.js";
 import { placeQuestionnaire } from "./questionnaire.js";
 import { layoutDocument } from "./layout.js";
+import { fitOnePage, settleTables } from "./keep.js";
 import { validate } from "./validate.js";
 import { DEFAULT_PROFILE } from "./profiles.js";
 
@@ -81,12 +82,26 @@ export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, op
   }
 
   const media = options.media ? (rId) => options.media(rId, session) : null;
-  const layout = layoutDocument(extracted.body, {
-    stylesDoc: session.xml("word/styles.xml"),
-    numberingDoc: session.xml("word/numbering.xml"),
-    roleOf: formatted.roleOf,
-    media,
-  });
+  const relayout = () =>
+    layoutDocument(extracted.body, {
+      stylesDoc: session.xml("word/styles.xml"),
+      numberingDoc: session.xml("word/numbering.xml"),
+      roleOf: formatted.roleOf,
+      media,
+    });
+  let layout = relayout();
+  // A declaration, certification or dedication that runs onto a second page is tightened until it fits.
+  const fit = fitOnePage({ blocks: extracted.blocks, items: analysis.items, removed: formatted.removed, profile, layout, relayout });
+  layout = fit.layout;
+  for (const kind of new Set(fit.fixed)) {
+    formatted.report.push({ type: "fixed", check: "prelims", message: `Kept the ${kind} page on one page by closing up its spacing.` });
+  }
+  // Each table on one page: a little smaller when that is enough, otherwise it breaks normally.
+  const tables = settleTables({ profile, layout, relayout });
+  layout = tables.layout;
+  if (tables.shrunk) {
+    formatted.report.push({ type: "fixed", check: "tables", message: `Made ${tables.shrunk} table${tables.shrunk > 1 ? "s" : ""} slightly smaller so ${tables.shrunk > 1 ? "each fits" : "it fits"} on one page.` });
+  }
 
   // Estimated page numbers into the contents page and lists. Word replaces
   // them with exact numbers when it updates the field.

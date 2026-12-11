@@ -213,6 +213,7 @@ function academyApi() {
             if (!blocks.length) return send(400, { success: false, error: 'No paragraphs were sent.' })
             const planOps = (Array.isArray(input.planOps) ? input.planOps : []).slice(0, 60)
             const out = await A.edit({ context, instruction, previous, blocks, planReply: String(input.planReply || ''), planOps })
+            console.log(A.costLine('edit', out))
             const ops = A.cleanOps(out.ops, { textIds: new Set(blocks.map((b) => b.id)), maxId })
             return send(200, { success: true, reply: out.reply, ops })
           }
@@ -220,11 +221,13 @@ function academyApi() {
             const blocks = blocksOf()
             if (!blocks.length) return send(400, { success: false, error: 'No paragraphs were sent.' })
             const out = await A.proofread({ blocks })
+            console.log(A.costLine('proofread', out))
             const ops = A.cleanOps(out.ops, { textIds: new Set(blocks.map((b) => b.id)), maxId: Math.max(maxId, ...blocks.map((b) => b.id)) })
             return send(200, { success: true, reply: out.reply, ops, quota })
           }
           if (!instruction) return send(400, { success: false, error: 'Tell the assistant what to change.' })
           const out = await A.plan({ context, instruction, previous })
+          console.log(A.costLine('plan', out))
           const ops = A.cleanOps(out.ops.filter((o) => o.op !== 'replace' && o.op !== 'rewrite'), { maxId })
           let budget = A.LIMITS.readBlocks
           const ranges = []

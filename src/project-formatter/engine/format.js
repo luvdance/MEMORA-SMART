@@ -4,9 +4,11 @@
 // content (text, emphasis inside sentences, tables, pictures, footnotes,
 // equations) is kept; only the formatting around it changes.
 
+import { packSignees } from "./keep.js";
 import { NS, isW, child, children, wAttr, createW, setChild, setProp, removeChildren, ensureProps, elementChildren, local, byTag } from "./xml.js";
 import { forEachRun } from "./extract.js";
 import { installStyles, textWidthTwips, twips, isSymbolFont } from "./styles.js";
+import { normaliseCaptionLabel, toCaptionCase } from "./textedit.js";
 import { trim, collapseSpaces, normaliseNumberGap, recase, toTitleCase, removePageBreaks, appendWithBreak, innerTabsToSpaces, replaceLeadingNumber } from "./textedit.js";
 import { buildTocField, paragraph, textParagraph, tcFieldRuns, removeTcFields } from "./fields.js";
 import { fontMetrics, textWidth } from "./metrics.js";
@@ -348,6 +350,14 @@ export function formatDocument(session, extracted, analysis, profile) {
         it.text = it.text.replace(/^\s*\d{1,2}(?:\.\d{1,2})+/, fix);
       }
     }
+    if (role === "caption_table") {
+      // "Table 3.1: Children's Age Prevalence in Nigeria"
+      const CP = profile.captions;
+      let done = false;
+      if (CP.tableLabel !== false && normaliseCaptionLabel(p, "Table")) done = true;
+      if (CP.tableCase === "title" && recase(p, toCaptionCase)) done = true;
+      if (done) counts.tableTitles = (counts.tableTitles || 0) + 1;
+    }
     if (heading) removeTcFields(p);
     if (heading) {
       const spec = role === "h1" ? H.h1 : role === "h2" ? H.h2 : role === "h3" ? H.h3 : null;
@@ -408,6 +418,8 @@ export function formatDocument(session, extracted, analysis, profile) {
     const lined = alignSignatures(blocks, items, removed, profile, ids);
     if (lined) fixed("signatures", `Lined up ${lined} signature and date line${lined > 1 ? "s" : ""} so every signee's “Signature” and “Date” sit under their lines.`, lined);
   }
+  const packed = packSignees(blocks, items, removed, profile);
+  if (packed) fixed("signatures", `Kept each of ${packed} signee block${packed > 1 ? "s" : ""} (name, role, signature and date) together in single spacing.`, packed);
 
   // --- C. Blank lines and manual page breaks -------------------------------
   const keepBlanksIn = (it) => it.zone === "cover" || it.zone === "appendix" || ["declaration", "certification"].includes(prelimKindAt(items, it.id));
@@ -478,15 +490,18 @@ export function formatDocument(session, extracted, analysis, profile) {
     if (prev >= 0 && items[prev].role === "figure") setProp(ensureProps(blocks[prev].node, "pPr"), "pPr", "keepNext");
     else if (next >= 0 && items[next].role === "figure") setProp(ensureProps(blocks[i].node, "pPr"), "pPr", "keepNext");
   }
-  // A table caption written under its table must not be glued to the next paragraph.
+  // A table caption written under its table must not be glued to the next
+  // paragraph; the table keeps with it instead.
   for (let i = 0; i < items.length; i++) {
     if (removed.has(i) || items[i].role !== "caption_table") continue;
     const next = nextLiveIndex(i);
     const prev = prevLive(items, removed, i);
     if ((next < 0 || items[next].role !== "table") && prev >= 0 && items[prev].role === "table") {
       setProp(ensureProps(blocks[i].node, "pPr"), "pPr", "keepNext", { val: "0" });
+      if (profile.tables.keepTogether !== false && blocks[prev].kind === "table") keepRowsTogether(blocks[prev].node, true);
     }
   }
+  if (counts.tableTitles) fixed("captions", `Set ${counts.tableTitles} table title${counts.tableTitles > 1 ? "s" : ""} as “Table 3.1: Title in Title Case”.`, counts.tableTitles);
 
   // --- F. Contents and lists ----------------------------------------------
   const contents = buildContents(doc, body, blocks, items, removed, profile, ids, analysis, roleOf);
@@ -688,7 +703,7 @@ function alignSignatures(blocks, items, removed, profile, ids) {
   // Line rows: [name?] line line ...
   const isLineRow = (ps) => ps.some((x) => x.kind === "line") && ps.every((x, k) => x.kind === "line" || (k === 0 && x.kind === "text"));
   const lineRows = rows.filter((r) => isLineRow(r.pieces));
-  if (!lineRows.length) return 0;
+  if (!lineRows.length) return alignLabelledLines(rows, new Set(), blocks, ids, W, tw);
 
   // Columns, shared by every signee: widest name decides where lines start.
   // Names sit on the line rows and, in brackets, on the label rows under them.
@@ -789,6 +804,93 @@ function alignSignatures(blocks, items, removed, profile, ids) {
       count++;
     }
   }
+  return count + alignLabelledLines(rows, done, blocks, ids, W, tw);
+}
+
+/**
+ * Rows typed as "Name <tab> Signature: ______" or "Rank: Lecturer I <tab>
+ * Date: ______". After the margins change, the old tab stops push the line
+ * onto a second line. Every such row gets one column for its label, and
+ * its line ends at the right margin. Returns the number of rows rewritten.
+ */
+function alignLabelledLines(rows, done, blocks, ids, W, tw) {
+  const LINEISH = /^[_.…\s]+$/;
+  const found = [];
+  for (const row of rows) {
+    if (done.has(row.i)) continue;
+    // Dotted lines typed in bits ("……", ".", "……") are one line.
+    const ps = [];
+    for (const x of row.pieces) {
+      const prev = ps[ps.length - 1];
+      const lineish = x.kind === "line" || LINEISH.test(x.text);
+      if (lineish && prev && (prev.kind === "line" || LINEISH.test(prev.text)) && (prev.kind === "line" || x.kind === "line")) {
+        ps[ps.length - 1] = { ...prev, kind: "line", text: prev.text + x.text, char: prev.kind === "line" ? prev.char : x.char };
+      } else ps.push(x);
+    }
+    // From the end: one or two "label line" pairs.
+    const pairs = [];
+    let k = ps.length;
+    while (k >= 2 && ps[k - 1].kind === "line" && ps[k - 2].kind === "text" && SIG_LABEL_RE.test(ps[k - 2].text)) {
+      pairs.unshift({ label: ps[k - 2], line: ps[k - 1] });
+      k -= 2;
+    }
+    const lefts = ps.slice(0, k);
+    if (!pairs.length || pairs.length > 2) continue;
+    // Text typed with double spaces ("Senior  Lecturer") comes in pieces.
+    if (lefts.some((x) => x.kind !== "text" || SIG_LABEL_RE.test(x.text))) continue;
+    if (lefts.length && pairs.length > 1) continue;
+    if (!lefts.length && pairs.length < 2) continue;
+    const left = lefts.length ? { text: lefts.map((x) => x.text).join(" "), rPr: lefts[0].rPr } : null;
+    if (left && left.text.split(/\s+/).length > 8) continue;
+    found.push({ row, left, pairs });
+  }
+  if (!found.length) return 0;
+  const chOf = (line) => (line.char === "." ? "." : line.char === "…" ? "…" : "_");
+  const lineOf = (line, len) => {
+    const ch = chOf(line);
+    const unit = Math.max(1, tw(ch, false));
+    return ch.repeat(Math.max(4, Math.floor((len - unit) / unit)));
+  };
+  const named = found.filter((x) => x.left);
+  const paired = found.filter((x) => !x.left);
+  let count = 0;
+
+  // "Name <tab> Signature: ____": one shared column for the labels.
+  if (named.length) {
+    const leftMax = Math.max(...named.map((x) => tw(x.left.text, true)));
+    const labelMax = Math.max(...named.map((x) => tw(x.pairs[0].label.text + " ", false)));
+    const latest = W - labelMax - Math.round(W * 0.2);
+    const start = Math.min(latest, Math.max(Math.round(W * 0.55), leftMax + Math.round(W * 0.04)));
+    // No room for a name, a label and a line on one row: leave the rows as typed.
+    if (start >= leftMax + Math.round(W * 0.02)) {
+      for (const { row, left, pairs } of named) {
+        const { label, line } = pairs[0];
+        const parts = [
+          { text: left.text, rPr: left.rPr },
+          { tab: true, rPr: label.rPr },
+          { text: label.text + " ", rPr: label.rPr },
+          { text: lineOf(line, W - start - tw(label.text + " ", false)), rPr: line.rPr },
+        ];
+        rewriteRow(blocks[row.i].node, parts, [{ val: "left", pos: start }], ids.list);
+        count++;
+      }
+    }
+  }
+  // "Signature ……… <tab> Date ………": two halves of the row.
+  const half = Math.round(W * 0.52);
+  const gap = Math.round(W * 0.04);
+  for (const { row, pairs } of paired) {
+    const [p1, p2] = pairs;
+    const parts = [
+      { text: p1.label.text + " ", rPr: p1.label.rPr },
+      { text: lineOf(p1.line, half - gap - tw(p1.label.text + " ", false)), rPr: p1.line.rPr },
+      { tab: true, rPr: p2.label.rPr },
+      { text: p2.label.text + " ", rPr: p2.label.rPr },
+      { text: lineOf(p2.line, W - half - tw(p2.label.text + " ", false)), rPr: p2.line.rPr },
+    ];
+    rewriteRow(blocks[row.i].node, parts, [{ val: "left", pos: half }], ids.list);
+    count++;
+  }
   return count;
 }
 
@@ -835,6 +937,13 @@ function formatTable(tbl, profile, ids, zone, report) {
   const tblPr = ensureProps(tbl, "tblPr");
 
   if (structural) {
+    // A floating table is pinned to a spot on the page, away from its title:
+    // put it back in the text, where the layout and the keep rules expect it.
+    if (TB.unfloat !== false && child(tblPr, "tblpPr")) {
+      removeChildren(tblPr, "tblpPr");
+      removeChildren(tblPr, "tblOverlap");
+      report.push({ type: "fixed", check: "tables", message: "Put a floating table back in the text, under its title." });
+    }
     if (TB.center) {
       setProp(tblPr, "tblPr", "jc", { val: "center" });
       removeChildren(tblPr, "tblInd");
@@ -904,10 +1013,26 @@ function formatTable(tbl, profile, ids, zone, report) {
     trim(p);
   }
   if (!structural) return false;
+  // One table on one page: every row but the last keeps with the next.
+  if (TB.keepTogether !== false) keepRowsTogether(tbl, false);
   let changed = false;
   if (TB.autoFit !== false) changed = fitColumns(tbl, profile) || changed;
   if (TB.alignCells !== false) changed = alignCells(tbl) || changed;
   return changed;
+}
+
+/**
+ * Word keeps a table on one page when every paragraph in every row but the
+ * last is "keep with next" (withLast: the last row too, so the table stays
+ * with a caption written under it). A table longer than a page is released
+ * again after layout (keep.js), so it breaks normally.
+ */
+export function keepRowsTogether(tbl, withLast) {
+  const rows = children(tbl, "tr");
+  rows.forEach((tr, r) => {
+    if (r === rows.length - 1 && !withLast) return;
+    for (const p of byTag(tr, NS.w, "p")) setProp(ensureProps(p, "pPr"), "pPr", "keepNext");
+  });
 }
 
 /** Cells of a table as a grid: [{ tc, row, col, span, merged }]. Null when the table is not a plain grid. */

@@ -260,3 +260,61 @@ export function appendWithBreak(to, from) {
 }
 
 export { WS };
+
+// ---------------------------------------------------------------------------
+// Table titles
+
+const CAPTION_LABEL_RE = /^([ \t\u00a0]*)(table|tab)\.?[ \t\u00a0]*(\d+[a-z]?(?:[ \t\u00a0]*[.-][ \t\u00a0]*\d+[a-z]?){0,2})[ \t\u00a0]*([:.\u2013\u2014-]?)[ \t\u00a0]*/i;
+
+/**
+ * "TABLE 3.1 - Title", "Table 3.1. Title", "Tab 3.1<tab>Title" all become
+ * "Table 3.1: Title", keeping the formatting of the run the label is in.
+ * Left alone when Word numbers the caption itself (a field) or the title
+ * sits on its own line. Returns true on change.
+ */
+export function normaliseCaptionLabel(p, word = "Table") {
+  if (byTag(p, NS.w, "fldChar").length || byTag(p, NS.w, "fldSimple").length) return false;
+  const all = atoms(p).filter((a) => !a.removed);
+  if (all.some((a) => a.br || a.object)) return false;
+  const full = all.map((a) => a.text).join("");
+  const m = CAPTION_LABEL_RE.exec(full);
+  if (!m || !full.slice(m[0].length).trim()) return false;
+  const next = `${word} ${m[3].replace(/[ \t\u00a0]+/g, "")}: `;
+  if (m[0] === next) return false;
+  const end = m[0].length;
+  let pos = 0;
+  let placed = false;
+  for (const a of all) {
+    const start = pos;
+    pos += a.text.length;
+    if (start >= end) break;
+    if (a.tab) {
+      removeAtom(a);
+      continue;
+    }
+    const rest = a.text.slice(Math.min(end, pos) - start);
+    setText(a, (placed ? "" : next) + rest);
+    placed = true;
+  }
+  return placed;
+}
+
+const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'\u2019-]*/gu;
+
+/**
+ * Title Case for a table title: every word capitalised except small words
+ * (a, an, the, and, of, in ...). Words typed with capitals inside (pH,
+ * McDonald) stay as typed; so do capitalised words (NAFDAC, COVID-19)
+ * unless the whole title was typed in capitals.
+ */
+export function toCaptionCase(text) {
+  const shouted = !/\p{Ll}/u.test(text);
+  // A title typed all in capitals carries no acronym information: start from lower case.
+  const out = toTitleCase(shouted ? text.toLowerCase() : text);
+  return out.replace(WORD_RE, (w, off) => {
+    const orig = text.slice(off, off + w.length);
+    if (/\p{Ll}.*\p{Lu}/u.test(orig)) return orig; // pH, McDonald, eNaira
+    if (!shouted && orig.length >= 2 && /\p{Lu}/u.test(orig) && !/\p{Ll}/u.test(orig)) return orig; // NAFDAC, COVID-19
+    return w;
+  });
+}

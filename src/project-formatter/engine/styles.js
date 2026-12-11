@@ -330,7 +330,7 @@ export function installStyles(stylesDoc, profile, opts = {}) {
     basedOn: ids.normal,
     next: ids.body,
     build: (pPr, rPr) => {
-      paraProps(pPr, { keepNext: true, keepLines: true, line: 1, before: 12, after: 6, align: C.align });
+      paraProps(pPr, { keepNext: true, keepLines: true, line: 1, before: 12, after: 6, align: C.tableAlign || C.align });
       runProps(rPr, { font, size: C.size, bold: C.bold });
     },
   });

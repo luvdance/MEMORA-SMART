@@ -463,6 +463,7 @@ function measureTable(tbl, ctx, colW) {
     const cells = [];
     let col = 0;
     let rowH = 0;
+    let rowKeep = true; // every paragraph of the row is "keep with next"
     for (const tc of children(tr, "tc")) {
       const tcPr = child(tc, "tcPr");
       const span = Number(wAttr(child(tcPr, "gridSpan"), "val") || 1);
@@ -477,6 +478,7 @@ function measureTable(tbl, ctx, colW) {
       for (const c of elementChildren(tc)) {
         if (isW(c, "p")) {
           const item = measureParagraph(c, ctx, Math.max(20, w - 10.8), {});
+          if (!continued) rowKeep = rowKeep && !!item.props.keepNext;
           paras.push({ lines: item.lines, align: item.align, props: { before: item.props.before, after: item.props.after } });
           h += item.props.before + item.lines.reduce((a, l) => a + l.height, 0) + item.props.after;
         } else if (isW(c, "tbl")) {
@@ -498,19 +500,31 @@ function measureTable(tbl, ctx, colW) {
       height: rowH + 1.5,
       header: !!child(trPr, "tblHeader"),
       cantSplit: !!child(trPr, "cantSplit"),
+      keepNext: rowKeep,
     });
   }
   const info = ctx.roleOf.get(tbl) || {};
-  return { kind: "table", node: tbl, role: "table", blockId: info.id ?? null, rows, jc, width: Math.min(gridW * scale, colW) };
+  // Word keeps a table on one page when every row but the last is "keep with
+  // next"; with the last row too, the table also stays with what follows.
+  const keepTogether = rows.length > 1 && rows.slice(0, -1).every((r) => r.keepNext);
+  const keepWithNext = keepTogether && rows[rows.length - 1].keepNext;
+  return { kind: "table", node: tbl, role: "table", blockId: info.id ?? null, rows, jc, width: Math.min(gridW * scale, colW), keepTogether, keepWithNext };
 }
 
 // ---------------------------------------------------------------------------
 // Pagination
 // ---------------------------------------------------------------------------
 
+const contentOf = (section) => section.h - section.top - section.bottom;
+
 /** Minimum height a flow item needs at the top of its page fragment. */
 function leadHeight(item) {
   if (item.kind === "table") {
+    // A table kept together needs all of itself (when it fits on a page).
+    if (item.keepTogether) {
+      const all = item.rows.reduce((a, r) => a + r.height, 0);
+      if (all <= contentOf(item.section)) return all;
+    }
     let h = 0;
     for (const r of item.rows) {
       h += r.height;
@@ -576,10 +590,19 @@ export function paginate(flow) {
         k++;
       }
       if (k < flow.length && flow[k].section === section) need += leadHeight(flow[k]);
-      if (y + need > contentH + 0.5 && need <= contentH) open(section, "keepNext");
+      if (y + need > contentH + 0.5 && need <= Math.max(contentH, contentOf(section))) open(section, "keepNext");
     }
 
     if (item.kind === "table") {
+      // A table kept together that would be cut off starts on a new page,
+      // when it fits on one page (a longer table has to break anyway).
+      if (item.keepTogether && !atTop()) {
+        let need = itemHeight(item);
+        const next = flow[idx + 1];
+        if (item.keepWithNext && next && next.kind === "p" && next.section === section) need += leadHeight(next);
+        // The page may still have the size of the section before (a landscape page): a fresh page takes the table's own.
+        if (y + need > contentH + 0.5 && need <= Math.max(contentH, contentOf(section))) open(section, "keepNext");
+      }
       placeTable(item);
       continue;
     }
