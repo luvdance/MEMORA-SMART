@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
@@ -166,6 +166,84 @@ function academyApi() {
           res.statusCode = 500
           res.setHeader('Content-Type', 'application/json')
           res.end(JSON.stringify({ error: err.message }))
+        }
+      })
+
+      // Project Pilot assistant. Production runs it inside api/cv.js, which
+      // needs firebase-admin (sign-in checks, daily allowances); there is no
+      // service account locally. This runs the SAME model module
+      // (lib/formatter/assistant.js) with real Claude calls, the same op
+      // cleaning and read ranges, but no allowance is counted.
+      const pfTickets = new Map() // ticket -> read ranges, single use
+      server.middlewares.use('/api/cv/formatter-ai', async (req, res) => {
+        const send = (code, data) => {
+          res.statusCode = code
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify(data))
+        }
+        try {
+          if (req.method !== 'POST') return send(405, { error: 'Method not allowed' })
+          if (!/^Bearer \S+/.test(String(req.headers.authorization || ''))) {
+            return send(401, { success: false, error: 'Sign in to use the assistant.', reason: 'auth_required' })
+          }
+          if (!process.env.ANTHROPIC_API_KEY) {
+            const env = loadEnv('development', process.cwd(), '')
+            if (env.ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY
+          }
+          if (!process.env.ANTHROPIC_API_KEY) return send(500, { success: false, error: 'ANTHROPIC_API_KEY is not set in .env.' })
+          const A = await server.ssrLoadModule('/lib/formatter/assistant.js')
+          let raw = ''
+          for await (const chunk of req) raw += chunk
+          const input = JSON.parse(raw || '{}')
+          const context = input.context && typeof input.context === 'object' ? input.context : {}
+          const maxId = Math.max(0, Math.min(100000, Number(context.maxId) || 0))
+          const instruction = String(input.instruction || '').trim().slice(0, A.LIMITS.instruction)
+          const previous = input.previous && typeof input.previous === 'object' ? input.previous : null
+          const quota = { used: 0, limit: null, left: null } // not counted locally
+          const blocksOf = (ok) =>
+            (Array.isArray(input.blocks) ? input.blocks : [])
+              .filter((b) => b && Number.isInteger(b.id) && (!ok || ok(b.id)))
+              .map((b) => ({ id: b.id, role: String(b.role || 'body').slice(0, 30), text: String(b.text || '').slice(0, 8000) }))
+
+          if (input.mode === 'edit') {
+            const ranges = pfTickets.get(input.ticket)
+            if (!ranges) return send(403, { success: false, error: 'This step has expired. Please ask again.' })
+            pfTickets.delete(input.ticket)
+            const blocks = blocksOf((id) => ranges.some(([a, b]) => id >= a && id <= b))
+            if (!blocks.length) return send(400, { success: false, error: 'No paragraphs were sent.' })
+            const planOps = (Array.isArray(input.planOps) ? input.planOps : []).slice(0, 60)
+            const out = await A.edit({ context, instruction, previous, blocks, planReply: String(input.planReply || ''), planOps })
+            const ops = A.cleanOps(out.ops, { textIds: new Set(blocks.map((b) => b.id)), maxId })
+            return send(200, { success: true, reply: out.reply, ops })
+          }
+          if (input.mode === 'proofread') {
+            const blocks = blocksOf()
+            if (!blocks.length) return send(400, { success: false, error: 'No paragraphs were sent.' })
+            const out = await A.proofread({ blocks })
+            const ops = A.cleanOps(out.ops, { textIds: new Set(blocks.map((b) => b.id)), maxId: Math.max(maxId, ...blocks.map((b) => b.id)) })
+            return send(200, { success: true, reply: out.reply, ops, quota })
+          }
+          if (!instruction) return send(400, { success: false, error: 'Tell the assistant what to change.' })
+          const out = await A.plan({ context, instruction, previous })
+          const ops = A.cleanOps(out.ops.filter((o) => o.op !== 'replace' && o.op !== 'rewrite'), { maxId })
+          let budget = A.LIMITS.readBlocks
+          const ranges = []
+          for (const r of out.read) {
+            if (budget <= 0) break
+            const a = Math.max(0, Math.min(maxId, Number(r.from) | 0))
+            const b = Math.max(a, Math.min(maxId, Number(r.to) | 0, a + budget - 1))
+            ranges.push([a, b])
+            budget -= b - a + 1
+          }
+          let ticket = null
+          if (ranges.length) {
+            ticket = `dev-${Date.now()}-${Math.random().toString(36).slice(2)}`
+            pfTickets.set(ticket, ranges)
+          }
+          return send(200, { success: true, reply: out.reply, ops, read: ranges, ticket, quota })
+        } catch (err) {
+          console.error('[formatter-ai]', err)
+          send(err.status || 500, { success: false, error: err.message || 'The assistant could not finish.' })
         }
       })
 

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CaretDown } from "@phosphor-icons/react";
 import { PRESETS, getPath } from "../engine/profiles.js";
 import { SETTINGS } from "./settingsSchema.js";
 
@@ -93,7 +92,7 @@ export default function SettingsPanel({ profile, presetId, customised, onPreset,
           <section key={group.id} className={`pf-group ${isOpen ? "is-open" : ""}`}>
             <button type="button" className="pf-group__head" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [group.id]: !o[group.id] }))}>
               {group.title}
-              <CaretDown size={14} weight="bold" />
+              <i className="fa-solid fa-chevron-down" aria-hidden="true" />
             </button>
             {isOpen && (
               <div className="pf-group__body">

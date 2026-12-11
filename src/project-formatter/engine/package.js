@@ -116,6 +116,13 @@ export class Session {
     return bytes ? { path, bytes } : null;
   }
 
+  /** The edited parts as a new package (no zipping): the source for the next run. */
+  toPackage() {
+    const text = { ...this.pkg.text, ...this.added };
+    for (const [path, doc] of Object.entries(this.docs)) text[path] = serializeXml(doc);
+    return { text, binary: this.pkg.binary };
+  }
+
   async save() {
     const zip = new JSZip();
     // [Content_Types].xml first, as Word writes it.

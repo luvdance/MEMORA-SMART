@@ -11,8 +11,8 @@ export const AI_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // Strict limits, chosen by the owner on 2026-11-13. Change numbers only here.
 export const AI_LIMITS = {
-  free: { write: 5, assist: 5, scan: 5, ats: 0, optimize: 0, letter: 0 },
-  premium: { write: 20, assist: 20, scan: 20, ats: 8, optimize: 3, letter: 3 },
+  free: { write: 5, assist: 5, scan: 5, ats: 0, optimize: 0, letter: 0, project: 8 },
+  premium: { write: 20, assist: 20, scan: 20, ats: 8, optimize: 3, letter: 3, project: 40 },
 };
 
 // The homepage search runs for signed-out visitors, so it is counted per
@@ -26,6 +26,7 @@ export const AI_LABELS = {
   ats: "ATS checks",
   optimize: "CV rewrites",
   letter: "cover letters",
+  project: "project assistant requests",
   search: "searches",
 };
 
@@ -64,7 +65,7 @@ export function decideAi(usage, kind, limit, now = Date.now()) {
 /** The limit for this plan and kind. */
 export const aiLimit = (kind, premium) => (premium ? AI_LIMITS.premium : AI_LIMITS.free)[kind] ?? 0;
 
-export const AI_KINDS = ["write", "assist", "scan", "ats", "optimize", "letter"];
+export const AI_KINDS = ["write", "assist", "scan", "ats", "optimize", "letter", "project"];
 
 /**
  * Today's use of every allowance, for the Plan & payments page.

@@ -19,7 +19,9 @@ export { openPackage, ROLES };
 export { PRESETS, DEFAULT_PROFILE, getPreset, completeProfile, merge, setPath, getPath, FONTS } from "./profiles.js";
 export { ASSIGNABLE_ROLES } from "./analyze.js";
 
-function extract(session) {
+export { applyEdits, EDIT_OPS } from "./edits.js";
+
+export function extract(session) {
   const styles = readStyles(session.xml("word/styles.xml"));
   const document = session.xml("word/document.xml");
   return { styles, ...extractBlocks(document, styles) };
@@ -37,9 +39,12 @@ export function analyzePackage(pkg, overrides = {}) {
  * options.media(rId) -> preview image URL (browser only).
  * Returns { analysis, report, preview, stats, session }.
  */
-export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, options = {}) {
-  const t0 = now();
-  const session = new Session(pkg);
+/**
+ * Read the source the way every run reads it: blocks, structure map, and
+ * the questionnaire moved to its appendix. Block ids from here are the ids
+ * the app shows and the ids an edit (applyEdits) points at.
+ */
+export function readSource(session, profile, overrides) {
   let extracted = extract(session);
   let analysis = analyze(extracted.blocks, overrides);
 
@@ -55,6 +60,13 @@ export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, op
       for (const r of q.report) early.push(at >= 0 ? { ...r, blockId: at } : r);
     } else early.push(...q.report);
   }
+  return { extracted, analysis, early };
+}
+
+export function formatPackage(pkg, profile = DEFAULT_PROFILE, overrides = {}, options = {}) {
+  const t0 = now();
+  const session = new Session(pkg);
+  const { extracted, analysis, early } = readSource(session, profile, overrides);
   const t1 = now();
 
   const formatted = formatDocument(session, extracted, analysis, profile);

@@ -4,14 +4,19 @@
 // Messages in:  { type: "open", buffer, name }
 //               { type: "format", seq, profile, overrides }
 //               { type: "save", seq }
+//               { type: "texts", seq, ids }           full text of some blocks
+//               { type: "edit", seq, ops, profile, overrides }
 // Messages out: { type: "opened" } | { type: "formatted", seq, ... }
 //               { type: "saved", seq, bytes } | { type: "error", seq, message }
+//               { type: "texts", seq, blocks } | { type: "edited", seq, bytes, overrides, results }
 
-import { openPackage, formatPackage } from "./index.js";
+import { openPackage, formatPackage, applyEdits } from "./index.js";
+import { Session } from "./package.js";
 
 let pkg = null;
 let last = null; // { seq, session }
-let lastArgs = null; // profile and overrides of the latest format, for a repeat download
+let lastArgs = null;
+let lastItems = []; // full structure map of the latest format (for the assistant) // profile and overrides of the latest format, for a repeat download
 const mediaUrls = new Map(); // part path -> blob URL (same file, so reused across runs)
 
 const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp", svg: "image/svg+xml" };
@@ -59,6 +64,7 @@ self.onmessage = async (e) => {
       lastArgs = { profile: msg.profile, overrides: msg.overrides || {} };
       const result = formatPackage(pkg, msg.profile, msg.overrides || {}, { media });
       last = { seq: msg.seq, session: result.session };
+      lastItems = result.analysis.items;
       self.postMessage({
         type: "formatted",
         seq: msg.seq,
@@ -69,6 +75,28 @@ self.onmessage = async (e) => {
         stats: result.stats,
         zones: result.analysis.zones,
       });
+      return;
+    }
+    if (msg.type === "texts") {
+      const blocks = [];
+      for (const id of msg.ids || []) {
+        const it = lastItems[id];
+        if (it) blocks.push({ id: it.id, role: it.role, kind: it.kind, text: it.text || "", chapterNo: it.chapterNo ?? null });
+      }
+      self.postMessage({ type: "texts", seq: msg.seq, blocks });
+      return;
+    }
+    if (msg.type === "edit") {
+      if (!pkg) throw new Error("No document is open.");
+      const res = applyEdits(pkg, msg.profile, msg.overrides || {}, msg.ops || []);
+      let bytes = null;
+      if (res.changedText) {
+        pkg = res.pkg;
+        last = null;
+        bytes = await new Session(pkg).save();
+      }
+      const transfer = bytes ? [bytes.buffer] : [];
+      self.postMessage({ type: "edited", seq: msg.seq, bytes, overrides: res.overrides, results: res.results }, transfer);
       return;
     }
     if (msg.type === "save") {

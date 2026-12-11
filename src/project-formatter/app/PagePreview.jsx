@@ -4,7 +4,6 @@
 // smoothly.
 
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Minus, Plus } from "@phosphor-icons/react";
 
 const GAP = 30; // px between pages, at every zoom: room for the page label
 const ZOOMS = [0.5, 0.65, 0.8, 1, 1.2, 1.4];
@@ -187,13 +186,13 @@ const PagePreview = forwardRef(function PagePreview({ preview, busy, selected, o
         </span>
         <div className="pf-zoom">
           <button type="button" onClick={() => stepZoom(-1)} aria-label="Zoom out">
-            <Minus size={14} weight="bold" />
+            <i className="fa-solid fa-minus" aria-hidden="true" />
           </button>
           <button type="button" className="pf-zoom__val" onClick={() => setZoom(null)} title="Fit to width">
             {zoom == null ? "Fit" : `${Math.round(scale * 100)}%`}
           </button>
           <button type="button" onClick={() => stepZoom(1)} aria-label="Zoom in">
-            <Plus size={14} weight="bold" />
+            <i className="fa-solid fa-plus" aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -1,13 +1,12 @@
 // The formatting report: what was fixed, what needs a person's eye, what
 // passed. Findings that point at a paragraph or page jump there.
 
-import { Check, Warning, Info, ArrowRight } from "@phosphor-icons/react";
 
 const GROUPS = [
-  { type: "warning", title: "Needs your attention", icon: Warning },
-  { type: "info", title: "Good to know", icon: Info },
-  { type: "fixed", title: "Fixed for you", icon: Check },
-  { type: "passed", title: "Checks passed", icon: Check },
+  { type: "warning", title: "Needs your attention", icon: "fa-triangle-exclamation" },
+  { type: "info", title: "Good to know", icon: "fa-circle-info" },
+  { type: "fixed", title: "Fixed for you", icon: "fa-check" },
+  { type: "passed", title: "Checks passed", icon: "fa-circle-check" },
 ];
 
 export default function ChecksPanel({ report, onJump }) {
@@ -30,7 +29,6 @@ export default function ChecksPanel({ report, onJump }) {
         </div>
       </div>
       {GROUPS.map(({ type, title, icon }) => {
-        const Icon = icon;
         const list = by(type);
         if (!list.length) return null;
         return (
@@ -41,9 +39,9 @@ export default function ChecksPanel({ report, onJump }) {
                 const target = r.blockId != null || r.page != null;
                 const body = (
                   <>
-                    <Icon size={15} weight="bold" className="pf-checks__icon" />
+                    <i className={`fa-solid ${icon} pf-checks__icon`} aria-hidden="true" />
                     <span>{r.message}</span>
-                    {target && <ArrowRight size={13} className="pf-checks__go" />}
+                    {target && <i className="fa-solid fa-arrow-right pf-checks__go" aria-hidden="true" />}
                   </>
                 );
                 return (

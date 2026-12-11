@@ -21,6 +21,7 @@ const USAGE_ROWS = {
   ats: { label: "ATS checks", hint: "CV and cover letter checks" },
   optimize: { label: "CV rewrites", hint: "Optimize, in the builder or on a job" },
   letter: { label: "Cover letters", hint: "Written for a job on Memotify" },
+  project: { label: "Project assistant", hint: "Supervisor corrections and proofreading in Project Pilot" },
 };
 
 /** Where the person came from, so the page can take them back there. */
